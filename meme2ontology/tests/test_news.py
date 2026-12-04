@@ -64,3 +64,116 @@ def test_old_and_unrelated_publisher_feed_items_are_excluded(monkeypatch):
     articles, report = news._fetch_feed({'name':'BBC','url':'https://example.com','search':False},'AI',7)
     assert articles==[]
     assert report['status']=='ok' and report['relevant']==0
+
+
+def test_feed_specs_region_presets():
+    us_url = news.feed_specs('delimitation', 7, region='US')[0]['url']
+    in_url = news.feed_specs('delimitation', 7, region='IN')[0]['url']
+    gb_url = news.feed_specs('delimitation', 7, region='GB')[0]['url']
+    global_url = news.feed_specs('delimitation', 7, region='Global')[0]['url']
+    assert 'hl=en-US&gl=US&ceid=US:en' in us_url
+    assert 'hl=en-IN&gl=IN&ceid=IN:en' in in_url
+    assert 'hl=en-GB&gl=GB&ceid=GB:en' in gb_url
+    assert 'hl=en&gl=US&ceid=US:en' in global_url
+
+
+def test_decode_google_news_urls_batch_and_safe_fallback(monkeypatch):
+    g1 = 'https://news.google.com/rss/articles/CBMiTEST1'
+    g2 = 'https://news.google.com/read/CBMiTEST2'
+    direct = 'https://www.bbc.com/news/world-123'
+    articles = [
+        {'title': 'One', 'url': g1},
+        {'title': 'Direct', 'url': direct},
+        {'title': 'Two', 'url': g2},
+    ]
+    seen = []
+    def fake_decoder(urls, timeout=10.0):
+        seen.append(urls)
+        return [
+            {'success': True, 'decoded_url': 'https://www.thehindu.com/news/story-1'},
+            {'success': False, 'message': 'rate limited'},
+        ]
+    monkeypatch.setattr(news, 'gnewsdecoder', fake_decoder)
+    decoded = news.decode_google_news_urls(articles)
+    assert seen == [[g1, g2]]
+    assert decoded[0]['url'] == 'https://www.thehindu.com/news/story-1'
+    assert decoded[0]['aggregator_url'] == g1
+    assert decoded[0]['url_decoded'] is True
+    assert decoded[1]['url'] == direct
+    assert decoded[2]['url'] == g2  # failed decode preserves original URL safely
+
+
+def test_decode_google_news_urls_exception_never_crashes(monkeypatch):
+    g1 = 'https://news.google.com/rss/articles/CBMiERR'
+    def boom(*args, **kwargs):
+        raise RuntimeError('rate limit 429')
+    monkeypatch.setattr(news, 'gnewsdecoder', boom)
+    decoded = news.decode_google_news_urls([{'title': 'Story', 'url': g1}])
+    assert decoded[0]['url'] == g1
+
+
+def test_article_text_trafilatura_and_requests_fallback(monkeypatch):
+    long_body = 'This is a full news article extracted from a publisher page. ' * 8
+    class FakeTrafilatura:
+        def __init__(self, fetch_result, extract_result):
+            self.fetch_result = fetch_result
+            self.extract_result = extract_result
+        def fetch_url(self, url):
+            return self.fetch_result
+        def extract(self, html, include_comments=False, include_tables=False):
+            return self.extract_result if html else None
+
+    # Primary path: trafilatura.fetch_url + extract succeeds after decoding Google News URL.
+    monkeypatch.setattr(news, 'gnewsdecoder', lambda url, timeout=8.0: {'success': True, 'decoded_url': 'https://publisher.example/story'})
+    monkeypatch.setattr(news, 'trafilatura', FakeTrafilatura('<html><body>body</body></html>', long_body))
+    res = news.article_text({'title': 'Headline', 'url': 'https://news.google.com/rss/articles/CBMi123', 'summary': 'RSS'})
+    assert res['url'] == 'https://publisher.example/story'
+    assert res['url_decoded'] is True
+    assert len(res['text']) >= 200
+    assert 'trafilatura' in res['text_status']
+
+    # Fallback path: trafilatura.fetch_url returns None -> browser-like requests.get + trafilatura.extract succeeds.
+    class FakeResp:
+        text = '<html><article>fallback body</article></html>'
+        def raise_for_status(self): pass
+    monkeypatch.setattr(news, 'trafilatura', FakeTrafilatura(None, long_body))
+    monkeypatch.setattr(news.requests, 'get', lambda url, headers=None, timeout=None: FakeResp())
+    res2 = news.article_text({'title': 'Headline', 'url': 'https://publisher.example/story', 'summary': 'RSS'})
+    assert len(res2['text']) >= 200
+    assert 'requests+trafilatura' in res2['text_status']
+
+    # Paywall / empty extraction path preserves decoded URL and reports clear text_status.
+    monkeypatch.setattr(news, 'trafilatura', FakeTrafilatura('<html></html>', 'Too short'))
+    res3 = news.article_text({'title': 'Headline', 'url': 'https://publisher.example/paywalled', 'summary': 'RSS'})
+    assert res3.get('text', '') == ''
+    assert 'Full text unavailable' in res3['text_status']
+
+
+def test_multi_term_topic_filter_rejects_single_word_offtopic_noise():
+    epstein = {
+        'title': 'Trump says he rather not focus on Epstein files as he reviews bill',
+        'summary': 'Members of the US Congress debated the legislation on Friday.',
+    }
+    dmk_story = {
+        'title': 'Conflict between Congress and DMK deepens after delimitation bill vote',
+        'summary': 'Regional leaders reacted to the parliamentary vote.',
+    }
+    assert not news.topic_relevant(epstein, 'dmk congress delimitation')
+    assert news.topic_relevant(dmk_story, 'dmk congress delimitation')
+    assert news.relevance_score(dmk_story, 'dmk congress delimitation') > news.relevance_score(epstein, 'dmk congress delimitation')
+
+
+def test_diverse_selection_prioritizes_relevance_over_raw_recency():
+    newer_low = {'source': 'Guardian', 'title': 'Offtopic', 'url': 'https://example.com/1', 'published': 'Fri, 04 Dec 2026 20:00:00 GMT', 'relevance': 0.2}
+    older_high = {'source': 'India Today', 'title': 'DMK Congress delimitation', 'url': 'https://example.com/2', 'published': 'Thu, 03 Dec 2026 10:00:00 GMT', 'relevance': 1.0}
+    selected = news.diverse_selection([newer_low, older_high], 2)
+    assert selected[0]['source'] == 'India Today'
+
+
+def test_bing_redirect_unwrapping_and_duplicate_title_suffix_cleanup():
+    bing_url = 'http://www.bing.com/news/apiclick.aspx?ref=FexRss&url=https%3A%2F%2Fwww.thestatesman.com%2Findia%2Fdmk-story'
+    decoded, ok = news.unwrap_bing_news_url(bing_url)
+    assert ok is True
+    assert decoded == 'https://www.thestatesman.com/india/dmk-story'
+    xml = '<rss><channel><item><title>Conflict deepens - India Today - India Today</title><link>https://example.com/1</link></item></channel></rss>'
+    assert news.parse_rss(xml)[0]['title'] == 'Conflict deepens - India Today'

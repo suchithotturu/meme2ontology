@@ -59,9 +59,12 @@ def test_nearby_nonmatches_do_not_invent_missing_edges(text):
 
 
 def test_long_input_stays_bounded_instead_of_crashing():
-    text = '\n'.join('Person '+str(i)+' is committed to goal '+str(i)+'.' for i in range(30))
-    event = extract_rules(text)
-    assert len(event.entities)<=18
+    # Entity cap was lifted from 18 to MAX_ENTITIES (60) for multi-paragraph news articles;
+    # disable distillation here to exercise the hard graph-size ceiling directly.
+    from src.models import MAX_ENTITIES
+    text = '\n'.join('Person '+str(i)+' is committed to goal '+str(i)+'.' for i in range(45))
+    event = extract_rules(text, distill=False)
+    assert len(event.entities)<=MAX_ENTITIES
     assert any('limit' in item for item in event.unknowns)
 
 

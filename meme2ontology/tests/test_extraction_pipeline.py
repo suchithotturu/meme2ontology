@@ -47,6 +47,7 @@ def test_single_entity_per_label_and_type_upgrade():
     'aligns with Beta over Gamma', 'backs Beta instead of Gamma',
     'goes for Beta rather than Gamma', 'chooses Beta over Gamma',
     'picks Beta instead of Gamma', 'defected from Gamma to Beta',
+    'split from Gamma to join Beta', 'broke from Gamma to support Beta',
     'broke with Gamma to back Beta', 'abandoned Gamma for Beta', 'ditched Gamma for Beta',
 ])
 def test_general_alignment_and_defection_constructions(phrase):
@@ -164,3 +165,46 @@ def test_valid_negative_survives_a_repair_that_omits_it(monkeypatch):
     result=extract_ollama(text,'test-model')
     assert any(edge.negated and edge.relation=='neglects' for edge in result.relations)
     assert any(edge.relation=='prefers' for edge in result.relations)
+
+
+def test_long_article_stage1_distillation_rules_and_original_sentence_indices():
+    filler=[f'Background paragraph {i} noted routine parliamentary scheduling and regional commentary without a dispute.' for i in range(1,10)]
+    article=' '.join(filler[:4]+['DMK voting with BJP instead of Congress for delimitation.']+filler[4:])
+    assert len(article)>1000
+    event=validate_evidence(extract_rules(article),article)
+    _,selected=rank(event,templates())
+    assert selected and selected['template_id']=='distracted_boyfriend'
+    # Evidence sentence index points to the exact 1-based sentence (S5) in the full original article.
+    pref=next(r for r in event.relations if r.relation=='prefers')
+    assert pref.evidence_sentences==[5]
+
+
+def test_long_article_two_stage_llm_distillation_and_grounding(monkeypatch):
+    sentences=[f'Routine background update number {i} covering municipal schedules and turnout figures in detail.' for i in range(1,9)]
+    sentences[4]='The council sided with developers instead of residents on zoning.'
+    long_article=' '.join(sentences)
+    assert len(long_article)>700 and len(sentences)>6
+    stage1_reply={'focal_claims':[{'claim':'The council sided with developers instead of residents on zoning.','evidence_sentences':[5],'polarity':'asserted','attribution':'narrator'}]}
+    stage2_reply={
+        'summary':'The council chose developers over residents on zoning.',
+        'entities':[{'id':'a','label':'The council','type':'Group'},{'id':'b','label':'residents','type':'Group'},{'id':'c','label':'developers','type':'Group'}],
+        'relations':[
+            {'source':'a','relation':'prefers','target':'c','comparison':'b','evidence':'The council sided with developers instead of residents on zoning.','evidence_sentences':[5],'confidence':.9,'status':'stated'},
+            {'source':'a','relation':'committed_to','target':'b','evidence':'instead of residents','evidence_sentences':[5],'confidence':.75,'status':'inferred','rationale':'Contrastive phrasing presupposes expected alignment.'},
+        ],
+        'unknowns':[],
+    }
+    prompts=[]
+    replies=iter([stage1_reply,stage2_reply])
+    def post(url,**kw):
+        prompts.append(kw['json']['prompt'])
+        return Response({'response':json.dumps(next(replies))})
+    monkeypatch.setattr('src.ontology_extractor.requests.post',post)
+    event=extract_ollama(long_article,'test-model')
+    assert len(prompts)==2
+    assert 'FOCAL_EVENT_DISTILLATION' in prompts[1]
+    for prompt in prompts:
+        for forbidden in ['Distracted Boyfriend','Surprised Pikachu','This Is Fine']:
+            assert forbidden not in prompt
+    assert validate_evidence(event,long_article)
+    assert rank(event,templates())[1]['template_id']=='distracted_boyfriend'

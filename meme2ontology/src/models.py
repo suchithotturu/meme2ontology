@@ -7,6 +7,8 @@ from .text_utils import normalized_text, split_sentences
 
 ROOT=Path(__file__).resolve().parents[1]
 ONTOLOGY=json.loads((ROOT/'ontology/schema.json').read_text())
+MAX_ENTITIES=60
+MAX_RELATIONS=150
 
 
 def compatible(actual,expected):
@@ -72,8 +74,8 @@ def validate_relation(relation,entities):
 class Event(BaseModel):
     model_config=ConfigDict(extra='forbid')
     summary:str=Field(max_length=1200)
-    entities:List[Entity]=Field(max_length=64)
-    relations:List[Relation]=Field(max_length=60)
+    entities:List[Entity]=Field(max_length=MAX_ENTITIES)
+    relations:List[Relation]=Field(max_length=MAX_RELATIONS)
     unknowns:List[str]=Field(default_factory=list,max_length=30)
 
     @model_validator(mode='after')
@@ -107,7 +109,7 @@ def sanitize_event(raw_dict,text,sentences=None):
         try:
             entity=Entity.model_validate(value)
             if entity.id in nodes:raise ValueError('duplicate entity ID '+entity.id)
-            if len(nodes)>=64:raise ValueError('entity limit reached')
+            if len(nodes)>=MAX_ENTITIES:raise ValueError('entity limit reached')
             nodes[entity.id]=entity
         except (ValueError,TypeError) as exc:unknowns.append('Dropped entity: '+str(exc)[:350])
     relations=[]
@@ -117,7 +119,7 @@ def sanitize_event(raw_dict,text,sentences=None):
             validate_relation(relation,nodes)
             check=Event(summary='',entities=list(nodes.values()),relations=[relation])
             validate_evidence(check,text,sentences)
-            if len(relations)>=60:raise ValueError('relation limit reached')
+            if len(relations)>=MAX_RELATIONS:raise ValueError('relation limit reached')
             relations.append(relation)
         except (ValueError,TypeError) as exc:unknowns.append('Dropped relation: '+str(exc)[:350])
     if not isinstance(raw_dict,dict):unknowns.append('Extraction root was not a JSON object')

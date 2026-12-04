@@ -1,15 +1,60 @@
 """Template-blind deterministic extraction; entailments live in the ontology."""
 import re
-from .models import ONTOLOGY, Entity, Relation, specific_type, sanitize_event
+from .models import ONTOLOGY, MAX_ENTITIES, MAX_RELATIONS, Entity, Relation, specific_type, sanitize_event
 from .text_utils import canonical_label, split_sentences, evidence_indices
 
-PARSER_VERSION='language-rules-0.4'
+PARSER_VERSION='language-rules-0.5'
 ADVERSE=re.compile(r'\b(outages?|crisis|shortfall|loss|failure|backlash|damage|flood(?:ing)?|fire|burning|danger|bankruptcy|negative|adverse|injur(?:y|ies)|collapse|lost|fired|crash(?:ed)?|broken|layoffs?|protests?|recession|scandal|outcry|deficit|breach|walkout|fallout|plunge|lawsuit|strike|blackout|meltdown|turmoil|shortage|downturn)\b',re.I)
 PRONOUNS={'he','she','they','him','her','it','the company','the team'}
 AUXILIARIES=re.compile(r'\b(?:(?:has|have|had)\s+(?:been\s+)?|(?:is|are|was|were|keeps?|started|began|been)\s+)$',re.I)
 NORMALCY=re.compile(r'\b(?:under control|manageable|on track|business as usual|nothing to worry about|not a crisis|stable|normal|fine|okay|ok)\b',re.I)
 FORESEEABLE=re.compile(r'\b(?:ignored (?:the |repeated )?warnings|despite (?:the |repeated )?warnings|after being warned|predictably|inevitably|as (?:experts )?warned)\b',re.I)
 REACTION=re.compile(r'\b(?:expressed surprise|expressed shock|stunned|shocked|outraged|scrambled|complained(?: after)?)\b',re.I)
+CONTRAST_CUE=re.compile(r'\b(?:instead of|rather than|defected from|split from|broke (?:from|with)|abandoned|ditched|prefers?|shifts?|shifted|shifting|redirects?|redirecting|diverts?|diverting|pivots?|pivoting)\b',re.I)
+CAUSAL_CUE=re.compile(r'\b(?:causing|triggering|leading to|resulting in|predictably|despite (?:the |repeated )?warnings|after being warned|ignored (?:the |repeated )?warnings)\b',re.I)
+CLAIM_CUE=re.compile(r'\b(?:says|said|insists|insisted|claims|claimed)\b',re.I)
+NEGATION_CUE=re.compile(r'\b(?:not|never|did not|does not|didn\x27t|doesn\x27t|no evidence)\b',re.I)
+DISTILL_SENTENCE_THRESHOLD=6
+DISTILL_CHAR_THRESHOLD=1200
+
+
+def needs_distillation(text,sentences=None):
+    sentences=split_sentences(text[:24000]) if sentences is None else sentences
+    return len(sentences)>DISTILL_SENTENCE_THRESHOLD or len(text)>DISTILL_CHAR_THRESHOLD
+
+
+def distill_focal_events(text,max_sentences=10):
+    """Template-blind Stage 1 condensation for long articles, keeping original [S#] indices."""
+    sentences=split_sentences(text[:24000])
+    if not sentences:
+        return {'distilled':False,'total_sentences':0,'selected_indices':[],'focal_sentences':[],'summary_text':''}
+    if not needs_distillation(text,sentences):
+        focal=[{'index':i,'text':s,'cues':['short_input']} for i,s in enumerate(sentences,1)]
+        return {'distilled':False,'total_sentences':len(sentences),'selected_indices':list(range(1,len(sentences)+1)),
+                'focal_sentences':focal,'summary_text':'\n'.join('[S'+str(f['index'])+'] '+f['text'] for f in focal)}
+    scored=[]
+    for idx,sentence in enumerate(sentences,1):
+        cues=[]
+        score=0
+        if idx<=2:
+            cues.append('lead');score+=3 if idx==1 else 2
+        if CONTRAST_CUE.search(sentence):cues.append('contrast');score+=4
+        if CAUSAL_CUE.search(sentence) or FORESEEABLE.search(sentence):cues.append('causal');score+=4
+        if REACTION.search(sentence):cues.append('reaction');score+=3
+        if CLAIM_CUE.search(sentence) and (NORMALCY.search(sentence) or ADVERSE.search(sentence)):cues.append('claim_tension');score+=4
+        elif ADVERSE.search(sentence):cues.append('adverse');score+=2
+        if NEGATION_CUE.search(sentence) and score>0:cues.append('negation');score+=1
+        if re.search(r'\b(?:committed|promised|pledged|neglects?|rejects?|prefers?|allied|partner)\b',sentence,re.I):cues.append('relation');score+=3
+        scored.append((score,idx,sentence,cues))
+    # Keep lead sentences plus highest-salience conflict/factual sentences, preserving document order.
+    salient=[row for row in scored if row[0]>0]
+    salient.sort(key=lambda row:(-row[0],row[1]))
+    chosen=sorted(salient[:max_sentences],key=lambda row:row[1])
+    if not chosen:
+        chosen=scored[:min(max_sentences,len(scored))]
+    focal=[{'index':idx,'text':s,'cues':cues or ['lead']} for _,idx,s,cues in chosen]
+    return {'distilled':True,'total_sentences':len(sentences),'selected_indices':[f['index'] for f in focal],
+            'focal_sentences':focal,'summary_text':'\n'.join('[S'+str(f['index'])+'] '+f['text'] for f in focal)}
 
 
 def canonical(label):return canonical_label(label)
@@ -28,12 +73,13 @@ class LanguageExtractor:
             upgraded=specific_type(self.entities[key].type,kind)
             if upgraded:self.entities[key].type=upgraded
             return self.entities[key].id
-        if len(self.entities)>=18:self.truncated=True;return None
+        if len(self.entities)>=MAX_ENTITIES:self.truncated=True;return None
         self.entities[key]=Entity(id='e'+str(len(self.entities)+1),label=label,type=kind)
         return self.entities[key].id
 
     def actor(self,label,inherit=False):
         label=label.strip(' ,')
+        label=re.sub(r'^(?:(?:this|last|next)\s+\w+|today|yesterday|meanwhile|however|later|earlier|recently|on\s+\w+|in\s+\w+(?:\s+\d{4})?)\s*,\s*','',label,flags=re.I)
         if not label:return self.last_actor if inherit else None
         if label.casefold() in {'he','she','they','him','her','it'}:return self.last_actor
         if len(label)>90 or re.search(r'\b(?:but|while|because|said|says|if|whether|not|never|might|could|would)\b',label,re.I):return None
@@ -43,7 +89,7 @@ class LanguageExtractor:
 
     def add(self,a,predicate,b,evidence,confidence=1.,inferred=False,rationale='',comparison=None,negated=False):
         if not a or not b or (ONTOLOGY['relations'][predicate].get('requires_comparison') and (not comparison or comparison==b)):return
-        if len(self.relations)>=60:self.truncated=True;return
+        if len(self.relations)>=MAX_RELATIONS:self.truncated=True;return
         edge=Relation(source=a,relation=predicate,target=b,comparison=comparison,evidence=evidence,
             evidence_sentences=evidence_indices(evidence,self.sentences),confidence=confidence,
             status='inferred' if inferred else 'stated',rationale=rationale,negated=negated)
@@ -97,7 +143,7 @@ class LanguageExtractor:
         # General behavior and contrast syntax, never party/template-specific.
         pattern=r'(.+?) (?:is |was |has |had |will |has been )?(?:votes?|voted|voting|sides?|sided|siding|aligns?|aligned|aligning|backs?|backed|backing|goes|went|going|chooses?|chose|choosing|picks?|picked|picking) (?:with |for )?(.+?) (?:instead of|rather than|over) (.+)'
         match=re.fullmatch(pattern,clause,re.I)
-        defection=re.fullmatch(r'(.+?) (?:defected from|broke with|abandoned|ditched) (.+?) (?:to back|to|for) (.+)',clause,re.I)
+        defection=re.fullmatch(r'(.+?) (?:defected from|split from|broke (?:from|with)|abandoned|ditched) (.+?) (?:to (?:back|join|support)|to|for) (.+)',clause,re.I)
         if match:a,new,old=match.groups()
         elif defection:a,old,new=defection.groups()
         else:return False
@@ -202,9 +248,14 @@ class LanguageExtractor:
             return bool(actor)
         return self.reaction(clause)
 
-    def extract(self,text):
+    def extract(self,text,distill=True):
         self.sentences=split_sentences(text[:24000])
-        for sentence in self.sentences:
+        active_sentences=self.sentences
+        if distill and needs_distillation(text[:24000],self.sentences):
+            condensation=distill_focal_events(text[:24000])
+            if condensation['distilled']:
+                active_sentences=[item['text'] for item in condensation['focal_sentences']]
+        for sentence in active_sentences:
             if sentence.endswith('?') or re.search(r'\b(?:if|imagine|suppose|might|could|would|maybe|perhaps)\b',sentence,re.I):
                 self.unknowns.append('Hypothetical or interrogative statement left unresolved.');self.last_actor=None;continue
             sentence=sentence.rstrip('.!?')
@@ -232,4 +283,4 @@ class LanguageExtractor:
             'relations':[edge.model_dump() for edge in self.relations],'unknowns':self.unknowns[:30]},text,self.sentences)
 
 
-def extract_language(text):return LanguageExtractor().extract(text)
+def extract_language(text,distill=True):return LanguageExtractor().extract(text,distill=distill)

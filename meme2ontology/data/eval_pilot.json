@@ -1,0 +1,149 @@
+{
+  "version": "0.2.0",
+  "description": "Frozen 20-case pilot benchmark across domains: short headlines, multi-sentence news passages, and negative abstention controls.",
+  "cases": [
+    {
+      "id": "dmk_bjp_congress_delimitation",
+      "domain": "politics",
+      "text": "DMK voting with BJP instead of Congress for delimitation",
+      "expected_template": "distracted_boyfriend",
+      "expected_roles": {
+        "A": "DMK",
+        "B": "Congress",
+        "C": "BJP"
+      },
+      "require_inferred_neglect": true
+    },
+    {
+      "id": "coalition_defection_split",
+      "domain": "politics",
+      "text": "The regional faction split from the ruling coalition to join the opposition on the tax bill.",
+      "expected_template": "distracted_boyfriend",
+      "expected_roles": {
+        "A": "The regional faction",
+        "B": "the ruling coalition",
+        "C": "the opposition"
+      },
+      "require_inferred_neglect": true
+    },
+    {
+      "id": "budget_reallocation_multi",
+      "domain": "business",
+      "text": "The automaker pledged to support commuter sedans for years. This quarter, the automaker shifted funding from commuter sedans to luxury SUVs.",
+      "expected_template": "distracted_boyfriend",
+      "expected_roles": {
+        "A": "The automaker",
+        "B": "commuter sedans",
+        "C": "luxury SUVs"
+      }
+    },
+    {
+      "id": "council_zoning_choice",
+      "domain": "civic",
+      "text": "The city council sided with private developers rather than neighborhood tenants on transit zoning.",
+      "expected_template": "distracted_boyfriend",
+      "expected_roles": {
+        "A": "The city council",
+        "B": "neighborhood tenants",
+        "C": "private developers"
+      }
+    },
+    {
+      "id": "product_attention_drift",
+      "domain": "technology",
+      "text": "The engineering team promised to maintain core security but is spending too much time on flashy demos.",
+      "expected_template": "distracted_boyfriend"
+    },
+    {
+      "id": "backups_ignored_warnings",
+      "domain": "technology",
+      "text": "The company ignored warnings and disabled backups, causing data loss. It was surprised by data loss.",
+      "expected_template": "surprised_pikachu"
+    },
+    {
+      "id": "fees_backlash_shock",
+      "domain": "business",
+      "text": "The streaming service ignored repeated warnings and raised fees, triggering backlash then expressed shock.",
+      "expected_template": "surprised_pikachu"
+    },
+    {
+      "id": "staff_cuts_blackout_complained",
+      "domain": "infrastructure",
+      "text": "After being warned, the utility cut staffing, leading to a blackout. The utility complained after the blackout.",
+      "expected_template": "surprised_pikachu"
+    },
+    {
+      "id": "airline_walkout_stunned",
+      "domain": "labor",
+      "text": "Despite repeated warnings, the airline removed rest breaks, resulting in a walkout. The airline was stunned by the walkout.",
+      "expected_template": "surprised_pikachu"
+    },
+    {
+      "id": "security_audit_breach_multi",
+      "domain": "cybersecurity",
+      "text": "Auditors flagged risks before the release window. As experts warned, the vendor skipped audits, causing a breach. The vendor scrambled after the breach.",
+      "expected_template": "surprised_pikachu"
+    },
+    {
+      "id": "ceo_layoffs_under_control",
+      "domain": "business",
+      "text": "The CEO says things are under control amid layoffs and protests.",
+      "expected_template": "this_is_fine"
+    },
+    {
+      "id": "executive_outage_manageable",
+      "domain": "technology",
+      "text": "The executive said operations are manageable despite an outage.",
+      "expected_template": "this_is_fine"
+    },
+    {
+      "id": "director_strike_business_as_usual",
+      "domain": "labor",
+      "text": "The director insisted business as usual amid protests and a strike.",
+      "expected_template": "this_is_fine"
+    },
+    {
+      "id": "ministry_recession_on_track",
+      "domain": "economy",
+      "text": "The finance ministry claimed the economy is on track while a recession and deficit deepen.",
+      "expected_template": "this_is_fine"
+    },
+    {
+      "id": "utility_blackout_multi_sentence",
+      "domain": "infrastructure",
+      "text": "Grid demand surged overnight across the metro area. The operator insists service is stable despite a blackout and widespread outcry.",
+      "expected_template": "this_is_fine"
+    },
+    {
+      "id": "neg_neutral_meeting",
+      "domain": "politics",
+      "text": "DMK met with BJP to discuss delimitation",
+      "expected_template": null
+    },
+    {
+      "id": "neg_unforeseen_earthquake",
+      "domain": "disaster",
+      "text": "An earthquake knocked out power and the mayor expressed shock",
+      "expected_template": null
+    },
+    {
+      "id": "neg_candid_ceo_apology",
+      "domain": "business",
+      "text": "The CEO admitted the outage is severe and apologized",
+      "expected_template": null
+    },
+    {
+      "id": "neg_explicit_no_neglect",
+      "domain": "technology",
+      "text": "The team is committed to maintenance. The team prefers AI over maintenance. The team did not neglect maintenance.",
+      "expected_template": null,
+      "must_block_entailed_neglect": true
+    },
+    {
+      "id": "neg_unwarned_consequence",
+      "domain": "technology",
+      "text": "The team updated the configuration, causing an outage. The team expressed shock at the outage.",
+      "expected_template": null
+    }
+  ]
+}

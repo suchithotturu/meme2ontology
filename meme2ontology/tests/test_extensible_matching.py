@@ -78,3 +78,42 @@ def test_omitting_the_only_rejected_alternative_cannot_erase_negation():
     result=match(event,next(t for t in templates() if t['id']=='distracted_boyfriend'))
     assert any(d['relation']=='prefers' and d['state']=='contradictory' for d in result['details'])
     assert rank(event,templates())[1] is None
+
+
+def test_dense_sixty_entity_graph_under_fifty_ms():
+    entities=[{'id':str(i),'label':'Node '+str(i),'type':'Agent' if i<20 else 'Object'} for i in range(60)]
+    relations=[
+        dict(source='0',relation='committed_to',target='20',evidence='source'),
+        dict(source='0',relation='neglects',target='20',evidence='source'),
+        dict(source='0',relation='prefers',target='40',comparison='20',evidence='source'),
+    ]
+    for i in range(117):
+        relations.append(dict(source=str(i%20),relation='supports',target=str(20+(i%40)),confidence=.7,evidence='source'))
+    event=Event(summary='Dense 60-entity news graph',entities=entities,relations=relations)
+    library=templates()
+    started=perf_counter();_,selected=rank(event,library);elapsed=perf_counter()-started
+    assert selected and selected['template_id']=='distracted_boyfriend'
+    assert elapsed<.05,f'{elapsed*1000:.2f} ms'
+
+
+def test_fourth_template_performs_and_negatively_affects():
+    data={
+        'id':'self_sabotage',
+        'name':'Self Sabotage',
+        'roles':{'A':{'type':'Agent'},'B':{'type':'Action'},'C':{'type':'Goal'}},
+        'relationships':[
+            {'source':'A','relation':'performs','target':'B','weight':2,'required':True},
+            {'source':'B','relation':'negatively_affects','target':'C','weight':3,'required':True},
+        ],
+    }
+    model=MemeTemplate.model_validate(data)
+    event=Event(
+        summary='Self sabotage',
+        entities=[{'id':'a','label':'The board','type':'Group'},{'id':'b','label':'cutting R&D','type':'Action'},{'id':'c','label':'long-term growth','type':'Goal'}],
+        relations=[
+            {'source':'a','relation':'performs','target':'b','evidence':'source'},
+            {'source':'b','relation':'negatively_affects','target':'c','evidence':'source'},
+        ],
+    )
+    _,selected=rank(event,templates()+[model])
+    assert selected and selected['template_id']=='self_sabotage' and selected['score']==1.0

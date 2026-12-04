@@ -87,6 +87,8 @@ def test_fixed_point_uses_custom_rules_with_four_round_bound():
     assert not any(r.relation=='supports' for r in result.relations)
 
 
-def test_sixty_edge_bound_retains_existing_assertions():
-    e=preference_graph();e.relations=[e.relations[0]]*58+[e.relations[1]]
-    assert len(expand_entailments(e).relations)==60
+def test_relation_limit_bound_retains_existing_assertions():
+    # Relation cap was raised from 60 to MAX_RELATIONS (150) to support long scraped news articles.
+    from src.models import MAX_RELATIONS
+    e=preference_graph();e.relations=[e.relations[0]]*(MAX_RELATIONS-2)+[e.relations[1]]
+    assert len(expand_entailments(e).relations)==MAX_RELATIONS

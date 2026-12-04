@@ -1,6 +1,6 @@
 """Pure, template-blind graph normalization and declarative forward chaining."""
 from collections import defaultdict
-from .models import ONTOLOGY, Event, Relation, compatible, specific_type, validate_relation
+from .models import ONTOLOGY, MAX_RELATIONS, Event, Relation, compatible, specific_type, validate_relation
 from .text_utils import canonical_label, normalized_text
 
 
@@ -119,7 +119,7 @@ def expand_entailments(event:Event,schema=ONTOLOGY)->Event:
                 key=(data['source'],data['relation'],data['target'],data.get('comparison'))
                 negated=bool(rule['then'].get('negated',False))
                 if (not negated and key in negatives) or best.get((key,negated),-1)>=confidence:continue
-                if len(result.relations)+len(added)>=60:break
+                if len(result.relations)+len(added)>=MAX_RELATIONS:break
                 evidence,indices=_provenance(premises)
                 derived=Relation(**data,confidence=confidence,status='inferred',negated=negated,
                     evidence=evidence,evidence_sentences=indices,rationale='['+rule['id']+'] '+rule['rationale'])
@@ -128,5 +128,5 @@ def expand_entailments(event:Event,schema=ONTOLOGY)->Event:
                 if negated:negatives.add(key)
         if not added:break
         result.relations.extend(added)
-        if len(result.relations)>=60:break
+        if len(result.relations)>=MAX_RELATIONS:break
     return result

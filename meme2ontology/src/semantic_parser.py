@@ -7,12 +7,12 @@ Small semantic rules map those annotations into the shared ontology.
 from functools import lru_cache
 from time import perf_counter
 import re
-from .models import Entity, Relation, Event, specific_type, sanitize_event
+from .models import MAX_ENTITIES, MAX_RELATIONS, Entity, Relation, Event, specific_type, sanitize_event
 from .text_utils import canonical_label, split_sentences, evidence_indices
 from .inference import normalize_event
 
 MODEL = 'en_core_web_sm'
-PARSER_VERSION = 'spacy-en_core_web_sm-3.8.0+ontology-0.4'
+PARSER_VERSION = 'spacy-en_core_web_sm-3.8.0+ontology-0.5'
 SUBJECTS = {'nsubj','nsubjpass','csubj'}
 OBJECTS = {'dobj','obj','attr','oprd'}
 AFFILIATIONS = {'ally','partner','alliance','coalition'}
@@ -58,7 +58,7 @@ class SemanticExtractor:
             if upgraded:self.entities[key].type=upgraded
             return self.entities[key].id
         if key not in self.entities:
-            if len(self.entities)>=18:
+            if len(self.entities)>=MAX_ENTITIES:
                 if 'Graph size limit reached; try a shorter passage.' not in self.unknowns:
                     self.unknowns.append('Graph size limit reached; try a shorter passage.')
                 return None
@@ -99,7 +99,7 @@ class SemanticExtractor:
         return None
 
     def add(self,a,predicate,b,evidence,confidence=1.,inferred=False,rationale='',comparison=None,negated=False,literal=False):
-        if not a or not b or len(self.edges)>=60 or (predicate in ('prefers','chooses_over') and not comparison):
+        if not a or not b or len(self.edges)>=MAX_RELATIONS or (predicate in ('prefers','chooses_over') and not comparison):
             return
         if predicate in ('prefers','chooses_over') and b==comparison:
             return
@@ -357,7 +357,7 @@ def analyze(text, allow_legacy=True):
                 preserved=[edge.model_copy(update={'source':aliases[edge.source],'target':aliases[edge.target],
                     'comparison':aliases[edge.comparison] if edge.comparison else None}) for edge in negatives]
                 legacy=Event(summary=legacy.summary,entities=legacy.entities+extra,
-                    relations=(preserved+[edge for edge in legacy.relations if edge.negated]+[edge for edge in legacy.relations if not edge.negated])[:60],unknowns=legacy.unknowns)
+                    relations=(preserved+[edge for edge in legacy.relations if edge.negated]+[edge for edge in legacy.relations if not edge.negated])[:MAX_RELATIONS],unknowns=legacy.unknowns)
             event=normalize_event(legacy)
             adapter=True
     elapsed=(perf_counter()-started)*1000

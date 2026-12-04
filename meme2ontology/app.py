@@ -6,10 +6,10 @@ from pathlib import Path
 import streamlit as st
 from src.models import ROOT, ONTOLOGY, Event, validate_evidence
 from src.graph_matcher import templates, rank
-from src.ontology_extractor import available_models, extract_event, backend_version, extractor_options, TRAINED_BACKEND, LEGACY_BACKEND
+from src.ontology_extractor import available_models, extract_event, backend_version, extractor_options, distill_focal_events, TRAINED_BACKEND, LEGACY_BACKEND
 from src.inference import normalize_event, expand_entailments
 from src.semantic_parser import PARSER_VERSION, parser_status, parse_details
-from src.news_retrieval import search_news_with_report
+from src.news_retrieval import search_news_with_report, REGION_PRESETS
 from src.image_renderer import render, captions_for
 from src.evaluation import save_run
 
@@ -24,7 +24,7 @@ h1 {letter-spacing:-.055em;} h2,h3 {letter-spacing:-.025em;}
 div[data-testid="stMetric"] {background:#172238;padding:18px;border:1px solid #30405e;border-radius:12px;}
 .stButton>button[kind="primary"] {background:#6862f3;border-color:#6862f3;}
 </style>''', unsafe_allow_html=True)
-st.markdown('<div class="eyebrow">LOCAL RESEARCH LAB / V0.4</div>', unsafe_allow_html=True)
+st.markdown('<div class="eyebrow">LOCAL RESEARCH LAB / V0.5</div>', unsafe_allow_html=True)
 st.title('Same structure. Different story.')
 st.markdown('<p class="lede">Can a news event fit a meme because of how its relationships work? Map the event, compare templates, and inspect every connection.</p>', unsafe_allow_html=True)
 
@@ -158,22 +158,32 @@ def graph_editor(article, event):
 
 def inspect(article):
     aid = article['id']
+    raw_source = source_text(article)
     event = get_event(article)
     results, selected = rank(event, library, threshold, inferred, penalty)
     st.markdown('### ' + article['title'])
     st.caption(str(article.get('source','Manual input')) + ' · ' + article.get('published','') + ' · ' + article.get('kind','manual'))
     if article.get('url'):
         st.link_button('Read source', article['url'])
+    st.markdown('#### 1. Source & Distilled Facts')
     with st.expander('Source text and provenance', expanded=False):
-        st.write(source_text(article))
-        st.caption(article.get('text_status','Pasted by user'))
+        st.write(raw_source)
+        status_line = article.get('text_status','Pasted by user')
+        if article.get('url_decoded'):
+            status_line += ' · Google News URL decoded to publisher'
+        st.caption(status_line)
         if article.get('annotation_note'):
             st.info(article['annotation_note'])
+    distillation = distill_focal_events(raw_source)
+    if distillation['distilled']:
+        with st.expander('Stage 1 focal-event distillation (' + str(len(distillation['focal_sentences'])) + '/' + str(distillation['total_sentences']) + ' sentences)', expanded=False):
+            st.caption('Long articles are condensed to lead and core-conflict sentences with original [S#] citations before grounding.')
+            st.dataframe([{'Sentence': 'S' + str(item['index']), 'Cues': ', '.join(item['cues']), 'Text': item['text']} for item in distillation['focal_sentences']], hide_index=True, use_container_width=True)
     actual_backend=st.session_state.get('extractor_'+aid,'Unknown')
     st.caption('Extraction: '+actual_backend)
     parser_debug=None
     if actual_backend==PARSER_VERSION:
-        parser_debug=parse_details(source_text(article))
+        parser_debug=parse_details(raw_source)
         with st.expander('What the parser understood', expanded=bool(parser_debug['observations'])):
             st.caption('Observed statements come from the supplied text. This view does not independently verify news claims.')
             st.dataframe([{k:v for k,v in row.items() if k!='evidence'} for row in parser_debug['observations']],hide_index=True,use_container_width=True)
@@ -185,7 +195,7 @@ def inspect(article):
     if st.button('Extract this source with ' + backend, key='extract_'+aid):
         try:
             with st.spinner('Extracting an event using only the shared ontology…'):
-                updated = extract_event(source_text(article), backend)
+                updated = extract_event(raw_source, backend)
                 st.session_state['graph_'+aid] = updated.model_dump()
                 st.session_state['extractor_'+aid] = backend_version(backend)
                 for key in ['nodes_'+aid, 'edges_'+aid, 'summary_'+aid, 'raw_'+aid]:
@@ -193,6 +203,8 @@ def inspect(article):
             st.rerun()
         except Exception as exc:
             st.error('Extraction failed; previous graph retained. ' + str(exc))
+    st.markdown('#### 3. Meme Analogy Match')
+    st.caption('Structural analogy mapping is kept separate from reported facts and ontology inferences.')
     columns = st.columns(min(3,len(library)))
     for index,template in enumerate(library):
         col=columns[index % len(columns)]
@@ -211,11 +223,27 @@ def inspect(article):
         st.info('I could not establish a supported relationship in this passage. Include who acted, what they did, and any existing relationship or expectation. You can also edit the graph below.')
     left, right = st.columns([1.05, 1])
     with left:
-        st.markdown('#### Event ontology')
+        st.markdown('#### 2. Stated vs. Inferred Ontology Graph')
         st.write(event.summary)
         if event.entities:
             dot_graph(event)
             st.caption('Solid: stated · dashed: inferred · red: explicitly negated. Preference labels include the comparison entity ID.')
+        if event.relations:
+            entity_labels = {e.id: e.label for e in event.entities}
+            visible_edges = [r for r in event.relations if inferred or r.status == 'stated' or r.negated]
+            if visible_edges:
+                with st.expander('Stated vs. inferred edges with evidence & rationale (' + str(len(visible_edges)) + ')', expanded=False):
+                    st.dataframe([
+                        {
+                            'Layer': 'Negated' if r.negated else r.status.title(),
+                            'Relation': entity_labels.get(r.source, r.source) + ' ' + ('NOT ' if r.negated else '') + r.relation + ' ' + entity_labels.get(r.target, r.target) + (' (over ' + entity_labels.get(r.comparison, r.comparison) + ')' if r.comparison else ''),
+                            'Confidence': round(r.confidence, 4),
+                            'Sentences': ', '.join('S' + str(i) for i in r.evidence_sentences) if r.evidence_sentences else '—',
+                            'Evidence': r.evidence[:160],
+                            'Rationale': r.rationale or '—',
+                        }
+                        for r in visible_edges
+                    ], hide_index=True, use_container_width=True)
         if event.unknowns:
             st.caption('Unknown / unparsed: ' + ' · '.join(event.unknowns))
         inspect_id = st.selectbox('Inspect a template’s reasoning', [r['template_id'] for r in results],
@@ -285,25 +313,30 @@ def inspect(article):
 news_tab, manual_tab, library_tab, method_tab = st.tabs(['News matches', 'Paste a situation', 'Template library', 'How it works'])
 with news_tab:
     with st.form('news_search'):
-        c1,c2,c3 = st.columns([3,1,1])
+        c1,c2,c3,c4 = st.columns([2.6,0.9,1,1])
         topic = c1.text_input('Search recent news', placeholder='AI companies, cricket, housing…', value='AI companies')
-        limit = c2.number_input('Articles', min_value=5, max_value=15, value=10)
-        days = c3.selectbox('Look back', [7,30,90], format_func=lambda d:str(d)+' days')
+        region = c2.selectbox('Region', ['US', 'IN', 'GB', 'Global'], index=0, key='news_region')
+        limit = c3.number_input('Articles', min_value=5, max_value=15, value=10)
+        days = c4.selectbox('Look back', [7,30,90], format_func=lambda d:str(d)+' days')
         search = st.form_submit_button('Find live news', type='primary')
     if search and topic.strip():
         try:
-            with st.spinner('Searching six feeds in parallel, then collecting articles from different publishers…'):
-                progress = st.progress(0, text='Searching Google News, Bing News, BBC, The Guardian, NPR, and Al Jazeera…')
+            with st.spinner('Searching six feeds in parallel, decoding publisher URLs, and extracting article text…'):
+                progress = st.progress(0, text='Searching Google News ('+region+'), Bing News, BBC, The Guardian, NPR, and Al Jazeera…')
                 def feed_progress(done,total,report):
                     progress.progress(done/total,text=str(done)+'/'+str(total)+' feeds completed · '+report['feed']+' · '+report['status'])
-                report = search_news_with_report(topic, int(limit), days, progress=feed_progress)
+                report = search_news_with_report(topic, int(limit), days, progress=feed_progress, region=region)
                 progress.empty()
                 articles = report['articles']
                 for article in articles:
-                    article['id'] = 'live_' + hashlib.sha256(article['url'].encode()).hexdigest()[:16]
+                    article['id'] = 'live_' + hashlib.sha256((topic + '|' + region + '|' + article['url']).encode()).hexdigest()[:16]
+                # Purge all cached graphs/editor state from previous live queries so queries never bleed or append.
+                for stale_key in [k for k in list(st.session_state) if any(k.startswith(p) for p in ('graph_live_','extractor_live_','nodes_live_','edges_live_','summary_live_','raw_live_','reason_live_'))]:
+                    st.session_state.pop(stale_key, None)
                 st.session_state['live_news'] = articles
                 st.session_state['search_report'] = report
                 st.session_state['live_topic'] = topic
+                st.session_state['live_region'] = region
                 st.session_state['news_mode'] = 'Live search'
                 st.session_state.pop('article_select', None)
             if not articles:
@@ -315,11 +348,19 @@ with news_tab:
     if mode=='Saved news examples':
         st.caption('Historical, sourced examples with researcher-written paraphrases and hand-annotated event graphs. These demonstrate matching, not automatic extraction. Two candidate matches and one deliberate abstention.')
     else:
-        st.caption('Multi-source live search · '+st.session_state.get('live_topic','Search above to begin')+'. Every retrieved article is parsed and scored against every loaded template. Full text may be unavailable.')
+        st.caption('Multi-source live search · '+st.session_state.get('live_topic','Search above to begin')+' ('+st.session_state.get('live_region','US')+'). Every retrieved article is parsed and scored against every loaded template. Full text may be unavailable.')
         report = st.session_state.get('search_report')
         if report:
             successes = sum(feed['status']=='ok' for feed in report['feeds'])
-            st.write('**'+str(len(articles))+' articles · '+str(len(report['publishers']))+' publishers · '+str(successes)+'/'+str(len(report['feeds']))+' feeds responded**')
+            h_left, h_right = st.columns([4, 1])
+            h_left.write('**'+str(len(articles))+' articles · '+str(len(report['publishers']))+' publishers · '+str(successes)+'/'+str(len(report['feeds']))+' feeds responded**')
+            if articles and h_right.button('Clear results', key='clear_live_news'):
+                for stale_key in [k for k in list(st.session_state) if any(k.startswith(p) for p in ('graph_live_','extractor_live_','nodes_live_','edges_live_','summary_live_','raw_live_','reason_live_'))]:
+                    st.session_state.pop(stale_key, None)
+                st.session_state.pop('live_news', None)
+                st.session_state.pop('search_report', None)
+                st.session_state.pop('article_select', None)
+                st.rerun()
             with st.expander('Search coverage and feed errors'):
                 st.dataframe(report['feeds'], hide_index=True, use_container_width=True)
                 st.caption(str(report['total_candidates'])+' unique relevant candidates before publisher-diverse selection. Feed failures do not discard successful results.')
