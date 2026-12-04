@@ -1,211 +1,235 @@
-"""Small, template-blind language rules for common relational statements.
-
-These rules produce ontology assertions with excerpts and explicit uncertainty.
-They never receive meme annotations or calculate a template score.
-"""
+"""Template-blind deterministic extraction; entailments live in the ontology."""
 import re
-from .models import Entity, Relation, Event, validate_evidence
+from .models import ONTOLOGY, Entity, Relation, specific_type, sanitize_event
+from .text_utils import canonical_label, split_sentences, evidence_indices
 
-PARSER_VERSION = 'language-rules-0.2'
-ADVERSE = re.compile(r'\b(outage|crisis|shortfall|loss|failure|backlash|damage|flood(?:ing)?|fire|burning|danger|bankruptcy|negative|adverse|injur(?:y|ies)|collapse|lost|fired|crash(?:ed)?|broken)\b', re.I)
-PRONOUNS = {'he', 'she', 'they', 'him', 'her', 'it'}
-AUXILIARIES = re.compile(r'\b(?:(?:has|have|had)\s+(?:been\s+)?|(?:is|are|was|were|keeps?|started|began|been)\s+)$', re.I)
+PARSER_VERSION='language-rules-0.4'
+ADVERSE=re.compile(r'\b(outages?|crisis|shortfall|loss|failure|backlash|damage|flood(?:ing)?|fire|burning|danger|bankruptcy|negative|adverse|injur(?:y|ies)|collapse|lost|fired|crash(?:ed)?|broken|layoffs?|protests?|recession|scandal|outcry|deficit|breach|walkout|fallout|plunge|lawsuit|strike|blackout|meltdown|turmoil|shortage|downturn)\b',re.I)
+PRONOUNS={'he','she','they','him','her','it','the company','the team'}
+AUXILIARIES=re.compile(r'\b(?:(?:has|have|had)\s+(?:been\s+)?|(?:is|are|was|were|keeps?|started|began|been)\s+)$',re.I)
+NORMALCY=re.compile(r'\b(?:under control|manageable|on track|business as usual|nothing to worry about|not a crisis|stable|normal|fine|okay|ok)\b',re.I)
+FORESEEABLE=re.compile(r'\b(?:ignored (?:the |repeated )?warnings|despite (?:the |repeated )?warnings|after being warned|predictably|inevitably|as (?:experts )?warned)\b',re.I)
+REACTION=re.compile(r'\b(?:expressed surprise|expressed shock|stunned|shocked|outraged|scrambled|complained(?: after)?)\b',re.I)
 
 
-def canonical(label):
-    return re.sub(r'^(?:the|a|an)\s+', '', label.strip(' \n\"“”')).casefold()
+def canonical(label):return canonical_label(label)
 
 
 class LanguageExtractor:
     def __init__(self):
-        self.entities = {}
-        self.relations = []
-        self.unknowns = []
-        self.last_actor = None
-        self.commitments = {}
-        self.truncated = False
+        self.entities={};self.relations=[];self.unknowns=[]
+        self.last_actor=None;self.commitments={};self.action_owners={};self.outcomes={}
+        self.truncated=False;self.sentences=[]
 
-    def node(self, label, kind):
-        label = label.strip(' \n\"“”,;')[:250]
-        key = (canonical(label), kind)
-        if key not in self.entities:
-            if len(self.entities) >= 18:
-                self.truncated = True
-                return None
-            self.entities[key] = Entity(id='e' + str(len(self.entities)+1), label=label, type=kind)
+    def node(self,label,kind='Entity'):
+        label=label.strip(' \n\"“”,;')[:250];key=canonical(label)
+        if not key:return None
+        if key in self.entities:
+            upgraded=specific_type(self.entities[key].type,kind)
+            if upgraded:self.entities[key].type=upgraded
+            return self.entities[key].id
+        if len(self.entities)>=18:self.truncated=True;return None
+        self.entities[key]=Entity(id='e'+str(len(self.entities)+1),label=label,type=kind)
         return self.entities[key].id
 
-    def actor(self, label, inherit=False):
-        label = label.strip(' ,')
-        if not label or label.casefold() in PRONOUNS:
-            return self.last_actor if (inherit or label) else None
-        if len(label) > 90 or re.search(r'\b(?:but|while|because|said|says|if|whether|not|never)\b', label, re.I):
-            return None
-        actor = self.node(label, 'Agent')
-        if actor:
-            self.last_actor = actor
+    def actor(self,label,inherit=False):
+        label=label.strip(' ,')
+        if not label:return self.last_actor if inherit else None
+        if label.casefold() in {'he','she','they','him','her','it'}:return self.last_actor
+        if len(label)>90 or re.search(r'\b(?:but|while|because|said|says|if|whether|not|never|might|could|would)\b',label,re.I):return None
+        actor=self.node(label,'Agent')
+        if actor:self.last_actor=actor
         return actor
 
-    def add(self, a, predicate, b, evidence, confidence=1., inferred=False, rationale='', comparison=None, negated=False):
-        if not a or not b or (predicate == 'prefers' and not comparison):
-            return
-        if len(self.relations) >= 60:
-            self.truncated = True
-            return
-        self.relations.append(Relation(source=a, relation=predicate, target=b, comparison=comparison,
-            evidence=evidence[:1500], confidence=confidence, status='inferred' if inferred else 'stated',
-            rationale=rationale, negated=negated))
+    def add(self,a,predicate,b,evidence,confidence=1.,inferred=False,rationale='',comparison=None,negated=False):
+        if not a or not b or (ONTOLOGY['relations'][predicate].get('requires_comparison') and (not comparison or comparison==b)):return
+        if len(self.relations)>=60:self.truncated=True;return
+        edge=Relation(source=a,relation=predicate,target=b,comparison=comparison,evidence=evidence,
+            evidence_sentences=evidence_indices(evidence,self.sentences),confidence=confidence,
+            status='inferred' if inferred else 'stated',rationale=rationale,negated=negated)
+        self.relations.append(edge)
+        if not negated:
+            if predicate=='performs':self.action_owners[b]=a
+            if predicate in ('causes','predictably_causes') and a in self.action_owners:
+                self.outcomes[self.action_owners[a]]=(b,evidence)
 
-    def commitment(self, actor, label, evidence, confidence=1., inferred=False):
-        target = self.node(label, 'Commitment')
-        self.add(actor, 'committed_to', target, evidence, confidence, inferred)
-        if actor and target:
-            self.commitments[actor] = target
+    def commitment(self,actor,label,evidence,confidence=1.,inferred=False):
+        target=self.node(label)
+        self.add(actor,'committed_to',target,evidence,confidence,inferred,
+                 'Prior allocation or relationship is interpreted as an existing commitment.' if inferred else '')
+        if actor and target:self.commitments[actor]=target
         return target
 
-    def explicit(self, clause):
-        pref = re.fullmatch(r'(.+?) prefers (.+?) over (.+)', clause, re.I)
-        if pref:
-            a, c, b = pref.groups()
-            actor = self.actor(a)
-            self.add(actor, 'prefers', self.node(c,'Alternative'), clause, comparison=self.node(b,'Commitment'))
+    def explicit(self,clause):
+        preference=re.fullmatch(r'(.+?) (does not |did not |doesn\x27t |didn\x27t |never )?prefers? (.+?) over (.+)',clause,re.I)
+        if preference:
+            actor,negative,new,old=preference.groups()
+            self.add(self.actor(actor),'prefers',self.node(new),clause,comparison=self.node(old),negated=bool(negative))
             return True
-        patterns = [
-            (r'(.+?) (?:is|was) (not )?committed to (.+)', 'committed_to', 'Agent', 'Commitment'),
-            (r'(.+?) (does not |doesn\x27t |never )?neglects? (.+)', 'neglects', 'Agent', 'Commitment'),
-            (r'(.+?) experiences (.+)', 'experiences', 'Agent', 'Event'),
-            (r'(.+?) claims (.+)', 'claims', 'Agent', 'Proposition'),
-            (r'(.+?) contradicts (.+)', 'contradicts', 'Proposition', 'Event'),
-            (r'(.+?) performs (.+)', 'performs', 'Agent', 'Action'),
-            (r'(.+?) predictably causes (.+)', 'predictably_causes', 'Action', 'Outcome'),
-            (r'(.+?) (does not |doesn\x27t )?causes? (.+)', 'causes', 'Action', 'Outcome'),
-            (r'(.+?) (?:is|was|were|are) (not )?(?:surprised|shocked) (?:by|at) (.+)', 'surprised_by', 'Agent', 'Outcome'),
+        patterns=[
+            (r'(.+?) (?:is|was) (not )?committed to (.+)','committed_to'),
+            (r'(.+?) (does not |did not |doesn\x27t |didn\x27t |never )?neglects? (.+)','neglects'),
+            (r'(.+?) (?:is|was|were|are) (not )?surprised (?:by|at) (.+)','surprised_by'),
+            (r'(.+?) (does not |did not |doesn\x27t |didn\x27t )?predictably causes (.+)','predictably_causes'),
+            (r'(.+?) (does not |did not |doesn\x27t |didn\x27t )?causes? (.+)','causes'),
         ]
-        for pattern, relation, source_type, target_type in patterns:
-            m = re.fullmatch(pattern, clause, re.I)
-            if not m:
-                continue
-            groups = m.groups()
-            a, b = groups[0], groups[-1]
-            negated = len(groups) == 3 and bool(groups[1])
-            if target_type == 'Outcome' and ADVERSE.search(b):
-                target_type = 'NegativeOutcome'
-            if relation in ('experiences','contradicts') and ADVERSE.search(b):
-                target_type = 'NegativeSituation'
-            source = self.actor(a) if source_type == 'Agent' else self.node(a,source_type)
-            target = self.node(b,target_type)
-            self.add(source,relation,target,clause,negated=negated)
-            if relation == 'committed_to' and not negated and source and target:
-                self.commitments[source] = target
-            if relation == 'predictably_causes':
-                self.add(source,'causes',target,clause)
+        represented={predicate for _,predicate in patterns}|{'prefers','chooses_over'}
+        for predicate,spec in ONTOLOGY['relations'].items():
+            if predicate in represented or spec.get('requires_comparison'):continue
+            phrase=re.escape(predicate.replace('_',' '))
+            patterns.append((r'(.+?) (does not |did not |doesn\x27t |didn\x27t |never )?'+phrase+r' (.+)',predicate))
+        for pattern,predicate in patterns:
+            match=re.fullmatch(pattern,clause,re.I)
+            if not match:continue
+            a,negative,b=match.groups();spec=ONTOLOGY['relations'][predicate]
+            source_kind=spec['source'][0];target_kind=spec['target'][0]
+            if predicate in ('causes','predictably_causes') and ADVERSE.search(b):target_kind='NegativeOutcome'
+            elif predicate=='surprised_by' and ADVERSE.search(b):target_kind='NegativeOutcome'
+            elif predicate in ('experiences','contradicts') and ADVERSE.search(b):target_kind='NegativeSituation'
+            actor=self.actor(a) if source_kind=='Agent' else self.node(a,source_kind)
+            target=self.node(b,target_kind)
+            self.add(actor,predicate,target,clause,negated=bool(negative))
+            if predicate=='committed_to' and not negative and actor:self.commitments[actor]=target
             return True
         return False
 
-    def natural(self, clause):
-        # Qualifying language should not be turned into an assertion.
-        if re.match(r'^(?:if|imagine|suppose|what if|would|could|maybe|perhaps)\b', clause, re.I):
-            return False
-        relationship = re.fullmatch(r'(.+?) (?:has|have) ((?:(?:a|an|his|her|their) )?(?:girlfriend|boyfriend|partner|wife|husband|fianc[eé]e?))', clause, re.I)
-        if relationship:
-            a, partner = relationship.groups()
-            actor = self.actor(a)
-            self.commitment(actor, partner, clause)
-            return bool(actor)
-        dating = re.fullmatch(r'(.+?) (?:is|are) (?:dating|married to|in a relationship with) (.+)', clause, re.I)
-        if dating:
-            actor = self.actor(dating[1])
-            self.commitment(actor, 'Relationship with '+dating[2], clause)
-            return bool(actor)
-        promised = re.fullmatch(r'(.+?) (?:promised|pledged|committed) to (.+)', clause, re.I)
-        if promised:
-            actor = self.actor(re.sub(r'\s+(?:is|was|are|were)$','',promised[1],flags=re.I))
-            self.commitment(actor,promised[2],clause)
-            return bool(actor)
+    def contrast(self,clause):
+        # General behavior and contrast syntax, never party/template-specific.
+        pattern=r'(.+?) (?:is |was |has |had |will |has been )?(?:votes?|voted|voting|sides?|sided|siding|aligns?|aligned|aligning|backs?|backed|backing|goes|went|going|chooses?|chose|choosing|picks?|picked|picking) (?:with |for )?(.+?) (?:instead of|rather than|over) (.+)'
+        match=re.fullmatch(pattern,clause,re.I)
+        defection=re.fullmatch(r'(.+?) (?:defected from|broke with|abandoned|ditched) (.+?) (?:to back|to|for) (.+)',clause,re.I)
+        if match:a,new,old=match.groups()
+        elif defection:a,old,new=defection.groups()
+        else:return False
+        if re.search(r'\b(?:not|never|didn\x27t|doesn\x27t)\b',a,re.I):return False
+        a=re.sub(r'^(?:the situation of|situation of)\s+','',a,flags=re.I)
+        actor=self.actor(a)
+        if not actor:return False
+        # Issue qualifiers belong to the action, not either entity's identity.
+        new=re.split(r'\s+(?:for|on|regarding)\s+',new,maxsplit=1,flags=re.I)[0]
+        old=re.split(r'\s+(?:for|on|regarding|over)\s+',old,maxsplit=1,flags=re.I)[0]
+        old=re.split(r'\s+(?:whom|who|which)\s+',old,maxsplit=1,flags=re.I)[0]
+        owner=re.match(r"(.+?)(?:'s|’s)\s+(?:alliance |coalition )?(?:ally|partner)s?\s+(.+)",old,re.I)
+        former=bool(re.search(r'\b(?:former|ex|previous)\b',old,re.I))
+        if owner:
+            owner_label,old=owner.groups()
+            owned_elsewhere=canonical(owner_label)!=canonical(a)
+        else:owned_elsewhere=False
+        old=re.sub(r'^(?:(?:its|his|her|their|the|a|an)\s+)*(?:(?:former|longtime|existing|alliance|coalition)\s+)*(?:ally|partner)s?\s*,?\s*','',old,flags=re.I).strip(' ,')
+        target=self.node(new);prior=self.node(old)
+        self.add(actor,'prefers',target,clause,.9,comparison=prior)
+        if not former and not owned_elsewhere:
+            confidence=.95 if defection else .75
+            self.add(actor,'committed_to',prior,clause,confidence,True,
+                'A defection explicitly identifies the prior affiliation.' if defection else 'Contrastive phrasing ("instead of" / "rather than") presupposes prior alignment or expected choice.')
+            self.commitments[actor]=prior
+        else:self.unknowns.append('A former or differently owned affiliation does not establish a current commitment for this actor.')
+        return True
 
-        # Public reallocation is evidence of relative priority, not private motive.
-        shift = re.fullmatch(r'(.+?) (?:is |has |will |plans to |reportedly )?(?:shift(?:s|ed|ing)?|redirect(?:s|ed|ing)?|divert(?:s|ed|ing)?|mov(?:es|ed|ing)|pivot(?:s|ed|ing)?|switch(?:es|ed|ing)?) (?:(?:its|their) )?(?:(?:spending|investment|investments|funding|resources|focus|attention|money|budget) )?from (.+?) (?:to|toward|towards) (.+)', clause, re.I)
+    def causal(self,clause):
+        match=re.fullmatch(r'(?:(?:despite (?:repeated )?warnings|after being warned|as experts warned),?\s+)?(.+?) (ignored|deleted|disabled|raised|increased|cut|introduced|announced|removed|stopped|refused|skipped|launched) (.+?)(?:,? (?:causing|triggering|which caused|leading to|resulting in)) (.+)',clause,re.I)
+        if not match:return False
+        a,verb,action,outcome=match.groups();actor=self.actor(a)
+        if not actor:return False
+        action_id=self.node(verb+' '+action,'Action')
+        outcome_id=self.node(outcome,'NegativeOutcome' if ADVERSE.search(outcome) else 'Outcome')
+        self.add(actor,'performs',action_id,clause)
+        self.add(action_id,'causes',outcome_id,clause,.95)
+        if FORESEEABLE.search(clause):
+            self.add(action_id,'predictably_causes',outcome_id,clause,.8,True,'Warning or predictability language makes foreseeability a supported interpretation; it is not inferred from chronology alone.')
+        else:self.unknowns.append('Causation is stated, but foreseeability is not established.')
+        self.outcomes[actor]=(outcome_id,clause)
+        return True
+
+    def reaction(self,clause):
+        cue=REACTION.search(clause)
+        if cue is None:return False
+        prefix=AUXILIARIES.sub('',clause[:cue.start()].strip()+' ').strip()
+        actor=self.actor(prefix,inherit=True)
+        if actor is None:return False
+        remainder=clause[cue.end():].strip(' ,')
+        if re.match(r'^(?:by|at|about|over|after)\s+',remainder,re.I):
+            label=re.sub(r'^(?:by|at|about|over|after)\s+','',remainder,flags=re.I)
+            outcome=self.node(label,'NegativeOutcome' if ADVERSE.search(label) else 'Outcome')
+            evidence=clause
+        elif actor in self.outcomes:
+            outcome,previous=self.outcomes[actor]
+            evidence=previous+' ... '+clause
+        else:
+            self.unknowns.append('A reaction is described but its outcome is unresolved.');return True
+        self.add(actor,'surprised_by',outcome,evidence,.8,True,'An indirect reaction cue suggests surprise. It does not establish an expectation with certainty.')
+        return True
+
+    def natural(self,clause):
+        if self.contrast(clause) or self.causal(clause):return True
+        relationship=re.fullmatch(r'(.+?) (?:has|have) ((?:(?:a|an|his|her|their) )?(?:girlfriend|boyfriend|partner|wife|husband|fianc[eé]e?))',clause,re.I)
+        dating=re.fullmatch(r'(.+?) (?:is|are) (?:dating|married to|in a relationship with) (.+)',clause,re.I)
+        if relationship or dating:
+            a,b=(relationship or dating).groups();actor=self.actor(a);target=self.node(b,'Agent')
+            self.add(actor,'in_relationship_with',target,clause)
+            self.commitment(actor,b,clause)
+            return bool(actor)
+        promise=re.fullmatch(r'(.+?) (?:promised|pledged|committed) to (.+)',clause,re.I)
+        if promise:
+            a=re.sub(r'\s+(?:is|was|are|were)$','',promise[1],flags=re.I)
+            actor=self.actor(a);self.commitment(actor,promise[2],clause);return bool(actor)
+        shift=re.fullmatch(r'(.+?) (?:is |has |will |plans to |reportedly )?(?:shift(?:s|ed|ing)?|redirect(?:s|ed|ing)?|divert(?:s|ed|ing)?|mov(?:es|ed|ing)|pivot(?:s|ed|ing)?|switch(?:es|ed|ing)?) (?:(?:its|their) )?(?:(?:spending|investment|investments|funding|resources|focus|attention|money|budget) )?from (.+?) (?:to|toward|towards) (.+)',clause,re.I)
         if shift:
-            actor = self.actor(shift[1])
-            old = self.commitment(actor,shift[2],clause,.85,True)
-            new = self.node(shift[3],'Alternative')
-            self.add(actor,'prefers',new,clause,.8,True,'Reallocation indicates relative resource priority; it does not establish private motives.',comparison=old)
-            self.add(actor,'neglects',old,clause,.7,True,'A reduction in attention is interpreted as deprioritization, not proof of abandonment.')
+            actor=self.actor(shift[1]);old=self.commitment(actor,shift[2],clause,.85,True)
+            self.add(actor,'prefers',self.node(shift[3]),clause,.8,True,'Resource reallocation suggests relative priority, not private motives.',comparison=old)
             return bool(actor)
-
-        # Attention allocation can support an analogy only when excess / displacement
-        # is explicit. Ordinary friendship does not imply neglect or romantic interest.
-        activity = re.search(r'\b(?:hanging out with|hangs out with|spend(?:s|ing)? (?:(?:too much|more|all|most of (?:his|her|their)|a lot of) )?time (?:with|on)|focus(?:es|ing)? on|prioritiz(?:es|ing)) (.+)', clause, re.I)
-        if activity:
-            prefix = clause[:activity.start()].strip()
-            prefix = AUXILIARIES.sub('',prefix+' ').strip()
-            actor = self.actor(prefix,inherit=True)
-            alternative = re.sub(r'\s+(?:too much|all the time|constantly|lately|these days)(?:\s+(?:lately|these days))?$', '',activity[1], flags=re.I).strip()
-            displacement = bool(re.search(r'\b(?:too much|all (?:his|her|their) time|all the time|rather than|instead of|at the expense of)\b', clause, re.I))
-            # Do not interpret an explicit denial of neglect or preference as positive.
-            if re.search(r"\b(?:not|never|isn\x27t|hasn\x27t|without neglecting)\b",clause,re.I):
-                return False
-            action = self.node(activity[0], 'Action')
-            self.add(actor,'performs',action,clause)
-            old = self.commitments.get(actor)
-            old_label = next((e.label for e in self.entities.values() if e.id==old),'')
-            same_target = re.sub(r'^(?:his|her|their|my)\s+','',canonical(alternative)) == re.sub(r'^(?:his|her|their|my)\s+','',canonical(old_label))
-            if old and displacement and not same_target:
-                new = self.node('Time with '+alternative if 'with' in activity[0].lower() else alternative,'Alternative')
-                self.add(actor,'neglects',old,clause,.65,True,'The speaker describes excessive attention elsewhere. Reduced attention to the existing commitment is an interpretation, not an established fact.')
-                self.add(actor,'prefers',new,clause,.75,True,'Time allocation suggests a relative attention preference. No romantic attraction or cheating is inferred.',comparison=old)
-            elif old:
-                self.unknowns.append('Spending time elsewhere alone does not establish neglect or a preference over the existing commitment.')
-            return bool(actor)
-
-        reassurance = re.fullmatch(r'(.+?) (?:says|said|insists|insisted|claims|claimed) (?:that )?[\"“]?(.+?)[\"”]? (?:despite|amid|even though|while) (.+)',clause,re.I)
-        if reassurance and ADVERSE.search(reassurance[3]) and re.fullmatch(r'(?:everything|all|things|it|operations?) (?:is|are) (?:fine|normal|okay|ok)',reassurance[2].strip(' \"“”'),re.I):
-            actor = self.actor(reassurance[1])
-            claim = self.node(reassurance[2].strip(' \"“”'),'Proposition')
-            circumstances = self.node(reassurance[3],'NegativeSituation')
+        reassurance=re.fullmatch(r'(.+?) (?:says|said|insists|insisted|claims|claimed) (?:that )?[\"“]?(.+?)[\"”]? (?:despite|amid|even though|while) (.+)',clause,re.I)
+        if reassurance and ADVERSE.search(reassurance[3]) and NORMALCY.search(reassurance[2]) and not re.search(r"\b(?:not|isn't|aren't|wasn't)\s+(?:fine|stable|normal|okay|ok|manageable|under control|on track)\b",reassurance[2],re.I):
+            actor=self.actor(reassurance[1]);claim=self.node(reassurance[2].strip(' \"“”'),'Proposition')
+            situation=self.node(reassurance[3],'NegativeSituation')
             self.add(actor,'claims',claim,clause)
-            self.add(actor,'experiences',circumstances,clause,.85,True,'The contrast connects the speaker to these adverse circumstances; verify the scope in the source.')
-            self.add(claim,'contradicts',circumstances,clause,.8,True,'A blanket claim of normalcy conflicts with the described adverse circumstances. No private belief is assumed.')
+            self.add(claim,'contradicts',situation,clause,.8,True,'A minimizing normalcy claim is in tension with the described adverse circumstances. This is pragmatic interpretation, not proof of deception or denial.')
             return bool(actor)
-
-        causal = re.fullmatch(r'(.+?) (ignored|deleted|disabled|raised|increased|cut|introduced|announced|removed|stopped|refused|skipped|launched|ignored) (.+?)(?:,? (?:causing|which caused|leading to|resulting in)) (.+)',clause,re.I)
-        if causal:
-            actor = self.actor(causal[1])
-            action = self.node(causal[2]+' '+causal[3],'Action')
-            outcome = self.node(causal[4],'NegativeOutcome' if ADVERSE.search(causal[4]) else 'Outcome')
-            self.add(actor,'performs',action,clause)
-            self.add(action,'causes',outcome,clause,.95)
-            if re.search(r'\b(?:ignored (?:the )?warnings|despite (?:the )?warnings|predictably|as warned)\b',clause,re.I):
-                self.add(action,'predictably_causes',outcome,clause,.8,True,'The causal statement contains a warning / foreseeability cue; its relevance should be checked.')
-            else:
-                self.unknowns.append('Causation is stated, but foreseeability is not established.')
+        activity=re.search(r'\b(?:hanging out with|hangs out with|spend(?:s|ing)? (?:(?:too much|more|all|most of (?:his|her|their)|a lot of) )?time (?:with|on)|focus(?:es|ing)? on|prioritiz(?:es|ing)) (.+)',clause,re.I)
+        if activity:
+            prefix=AUXILIARIES.sub('',clause[:activity.start()].strip()+' ').strip()
+            if re.search(r"\b(?:not|never|isn't|hasn't|without neglecting)\b",clause,re.I):return False
+            actor=self.actor(prefix,inherit=True)
+            alternative=re.sub(r'\s+(?:too much|all the time|constantly|lately|these days)(?:\s+(?:lately|these days))?$','',activity[1],flags=re.I).strip()
+            old=self.commitments.get(actor)
+            old_label=next((node.label for node in self.entities.values() if node.id==old),'')
+            equal=lambda value:re.sub(r'^(?:his|her|their|my)\s+','',canonical(value))
+            self.add(actor,'performs',self.node(activity[0],'Action'),clause)
+            excessive=bool(re.search(r'\b(?:too much|all (?:his|her|their) time|all the time|rather than|instead of|at the expense of)\b',clause,re.I))
+            if old and excessive and equal(old_label)!=equal(alternative):
+                self.add(actor,'prefers',self.node(alternative,'Agent' if 'with' in activity[0].lower() else 'Entity'),clause,.75,True,'Excessive attention elsewhere suggests a relative priority; attraction or cheating is not inferred.',comparison=old)
+            elif old:self.unknowns.append('Time spent elsewhere alone does not establish neglect or preference.')
             return bool(actor)
-        return False
+        return self.reaction(clause)
 
     def extract(self,text):
-        # Reassurance contrasts need their complete clause; other contrasts can
-        # safely inherit the most recent parsed subject within a situation.
-        for sentence in re.split(r'[.!?\n]+',text[:24000]):
-            sentence = sentence.strip()
-            if not sentence:
-                continue
-            clauses = [sentence] if re.search(r'\b(?:says|said|insists|claimed|claims)\b',sentence,re.I) else re.split(r'\s+(?:but|yet)\s+',sentence,flags=re.I)
-            for clause in clauses:
-                clause = clause.strip(' ,;')
-                if len(clause)>1500:
-                    self.unknowns.append('Long sentence omitted; split it into smaller situations.')
-                elif not (self.natural(clause) or self.explicit(clause)):
-                    self.unknowns.append('Unparsed: '+clause[:180])
-                    # An intervening unrecognized subject makes pronouns ambiguous.
-                    self.last_actor = None
-                if self.truncated:
-                    break
-            if self.truncated:
-                break
-        if self.truncated:
-            self.unknowns.append('Graph size limit reached. Analyze a shorter passage for complete coverage.')
-        return validate_evidence(Event(summary=text[:1200],entities=list(self.entities.values()),relations=self.relations,unknowns=self.unknowns[:30]),text)
+        self.sentences=split_sentences(text[:24000])
+        for sentence in self.sentences:
+            if sentence.endswith('?') or re.search(r'\b(?:if|imagine|suppose|might|could|would|maybe|perhaps)\b',sentence,re.I):
+                self.unknowns.append('Hypothetical or interrogative statement left unresolved.');self.last_actor=None;continue
+            sentence=sentence.rstrip('.!?')
+            # Keep only reassuring claims with their adverse contrast intact.
+            intact=bool(re.search(r'\b(?:says|said|insists|insisted|claims|claimed)\b.+\b(?:despite|amid|while|even though)\b',sentence,re.I))
+            clauses=[sentence] if intact else re.split(r'\s+(?:but|yet)\s+',sentence,flags=re.I)
+            for whole in clauses:
+                # Separate reaction tails so the causal outcome is not a sentence
+                # containing the reaction itself. All fragments remain verbatim.
+                fragments=re.split(r'\s+(?:and|then)\s+(?=(?:(?:was|were|is|are)\s+)?(?:expressed surprise|expressed shock|stunned|shocked|outraged|scrambled|complained))',whole,flags=re.I)
+                for clause in fragments:
+                    clause=clause.strip(' ,;')
+                    if len(clause)>1500:self.unknowns.append('Long clause omitted; split the passage.')
+                    elif not (self.natural(clause) or self.explicit(clause)):
+                        self.unknowns.append('Unparsed: '+clause[:180])
+                        # Preserve context through short parentheticals; switch only
+                        # when an unrecognized clause introduces a clear subject.
+                        new=re.match(r'^([A-Z][\w-]*)\s+(?:arrived|left|went|returned|said|began|stopped)\b',clause)
+                        if new:self.last_actor=self.node(new[1],'Agent')
+                    if self.truncated:break
+                if self.truncated:break
+            if self.truncated:break
+        if self.truncated:self.unknowns.append('Graph size limit reached. Analyze a shorter passage.')
+        return sanitize_event({'summary':text[:1200],'entities':[node.model_dump() for node in self.entities.values()],
+            'relations':[edge.model_dump() for edge in self.relations],'unknowns':self.unknowns[:30]},text,self.sentences)
 
 
-def extract_language(text):
-    return LanguageExtractor().extract(text)
+def extract_language(text):return LanguageExtractor().extract(text)

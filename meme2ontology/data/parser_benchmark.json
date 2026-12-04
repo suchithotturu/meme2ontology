@@ -1,0 +1,174 @@
+{
+  "description": "Development / regression benchmark. Political examples are supplied scenarios; this fixture does not verify historical or current alliance status. Cases informed development and are not a held-out generalization test.",
+  "cases": [
+    {
+      "id": "user_benchmark",
+      "text": "DMK voting with bjp on delimitation instead of its alliance partner congress",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "congress",
+      "alternative": "bjp"
+    },
+    {
+      "id": "longer_user_phrasing",
+      "text": "dmk voted with bjp instead of their alliance partners congress whom they previously committed to",
+      "expected_template": "distracted_boyfriend",
+      "actor": "dmk",
+      "existing": "congress",
+      "alternative": "bjp"
+    },
+    {
+      "id": "full_sentence",
+      "text": "DMK voted with BJP on delimitation instead of its alliance partner Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "issue_first",
+      "text": "On delimitation, DMK sided with BJP rather than its ally Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "separate_sentences",
+      "text": "Congress is DMK\u2019s alliance partner. DMK voted with BJP on delimitation instead of Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "coordinated_alliance",
+      "text": "DMK and Congress are allies. DMK voted with BJP rather than Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "verb_alliance",
+      "text": "DMK is allied with Congress but voted with BJP instead of Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "apposition",
+      "text": "DMK, a Congress ally, voted with BJP rather than Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "pronoun",
+      "text": "DMK is Congress's ally. It voted with BJP rather than Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "passive",
+      "text": "On delimitation, BJP was backed by DMK rather than its alliance partner Congress.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "DMK",
+      "existing": "Congress",
+      "alternative": "BJP"
+    },
+    {
+      "id": "different_domain",
+      "text": "The union backed management rather than its longtime ally, the workers.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "union",
+      "existing": "workers",
+      "alternative": "management"
+    },
+    {
+      "id": "invented_parties",
+      "text": "Orion voted with Vega rather than its coalition partner Lyra.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "Orion",
+      "existing": "Lyra",
+      "alternative": "Vega"
+    },
+    {
+      "id": "friend",
+      "text": "My friend has a girlfriend but has been hanging out with his other friend too much.",
+      "expected_template": "distracted_boyfriend",
+      "actor": "friend",
+      "existing": "girlfriend",
+      "alternative": "other friend"
+    },
+    {
+      "id": "no_contrast",
+      "text": "DMK voted with BJP on delimitation.",
+      "expected_template": null
+    },
+    {
+      "id": "no_existing_alliance",
+      "text": "DMK voted with BJP instead of Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "negated_choice",
+      "text": "DMK did not vote with BJP instead of its ally Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "former_ally",
+      "text": "DMK voted with BJP rather than its former ally Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "negated_alliance",
+      "text": "DMK is not allied with Congress. DMK voted with BJP instead of Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "other_actor",
+      "text": "Congress is DMK\u2019s ally. BJP voted with DMK instead of Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "other_owner",
+      "text": "DMK voted with BJP rather than BJP\u2019s ally Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "hypothetical",
+      "text": "If DMK voted with BJP instead of its ally Congress, it would be controversial.",
+      "expected_template": null
+    },
+    {
+      "id": "modal",
+      "text": "DMK might vote with BJP rather than its ally Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "question",
+      "text": "Did DMK vote with BJP rather than its ally Congress?",
+      "expected_template": null
+    },
+    {
+      "id": "same_alternative",
+      "text": "DMK voted with Congress instead of its ally Congress.",
+      "expected_template": null
+    },
+    {
+      "id": "ordinary_friendship",
+      "text": "My friend has a girlfriend but is hanging out with another friend.",
+      "expected_template": null
+    },
+    {
+      "id": "unrelated",
+      "text": "The museum opened a new exhibition on Saturday.",
+      "expected_template": null
+    }
+  ]
+}

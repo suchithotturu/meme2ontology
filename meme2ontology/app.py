@@ -6,8 +6,9 @@ from pathlib import Path
 import streamlit as st
 from src.models import ROOT, ONTOLOGY, Event, validate_evidence
 from src.graph_matcher import templates, rank
-from src.ontology_extractor import available_models, extract_ollama, extract_rules
-from src.language_rules import PARSER_VERSION
+from src.ontology_extractor import available_models, extract_event, backend_version, extractor_options, TRAINED_BACKEND, LEGACY_BACKEND
+from src.inference import normalize_event, expand_entailments
+from src.semantic_parser import PARSER_VERSION, parser_status, parse_details
 from src.news_retrieval import search_news_with_report
 from src.image_renderer import render, captions_for
 from src.evaluation import save_run
@@ -23,9 +24,9 @@ h1 {letter-spacing:-.055em;} h2,h3 {letter-spacing:-.025em;}
 div[data-testid="stMetric"] {background:#172238;padding:18px;border:1px solid #30405e;border-radius:12px;}
 .stButton>button[kind="primary"] {background:#6862f3;border-color:#6862f3;}
 </style>''', unsafe_allow_html=True)
-st.markdown('<div class="eyebrow">LOCAL RESEARCH LAB / V0.1</div>', unsafe_allow_html=True)
+st.markdown('<div class="eyebrow">LOCAL RESEARCH LAB / V0.4</div>', unsafe_allow_html=True)
 st.title('Same structure. Different story.')
-st.markdown('<p class="lede">Can a news event fit a meme because of how its relationships work? Map the event, compare three templates, and inspect every connection.</p>', unsafe_allow_html=True)
+st.markdown('<p class="lede">Can a news event fit a meme because of how its relationships work? Map the event, compare templates, and inspect every connection.</p>', unsafe_allow_html=True)
 
 library = templates()
 by_id = {t['id']: t for t in library}
@@ -48,16 +49,16 @@ with st.sidebar:
     st.divider()
     st.markdown('### Extraction backend')
     models = model_list()
-    backend = st.selectbox('Backend', ['Built-in language parser'] + models)
+    backend = st.selectbox('Backend', extractor_options() + models, key='extraction_backend_v3')
     if not models:
-        st.caption('The built-in parser handles common relationship, attention, reassurance, and causal phrasing. Interpretations are marked. An Ollama model can handle broader prose; none is connected yet.')
+        st.caption('A pretrained English model reads sentence structure locally. Ontology mapping separates observed relationships from interpretations. No local LLM server is needed.')
     else:
         st.caption('Ollama sees the source and ontology only. Template annotations never enter its extraction prompt.')
     if st.button('Refresh local models'):
         model_list.clear()
         st.rerun()
     st.divider()
-    st.markdown('**Three templates. No trained model.**')
+    st.markdown('**'+str(len(library))+' templates. Shared ontology inference.**')
     st.caption('Scores measure structural fit, not truth, humor, or validated research performance.')
 
 
@@ -68,11 +69,14 @@ def config():
 
 def get_event(article):
     key = 'graph_' + article['id']
-    if key not in st.session_state or (not st.session_state[key].get('relations') and st.session_state.get('extractor_'+article['id']) != 'manual graph editor'):
-        seeded = article.get('event')
-        st.session_state[key] = seeded if seeded and seeded.get('relations') else extract_rules(source_text(article)).model_dump()
-        st.session_state['extractor_'+article['id']] = 'curated graph' if article.get('kind')=='curated historical news' else PARSER_VERSION
-    return Event.model_validate(st.session_state[key])
+    previous = st.session_state.get('extractor_'+article['id'])
+    stale = previous not in (None, 'manual graph editor', 'curated graph', backend_version(backend))
+    if key not in st.session_state or stale:
+        seeded = article.get('event') if article.get('kind')=='curated historical news' and not stale else None
+        st.session_state[key] = seeded if seeded and seeded.get('relations') else extract_event(source_text(article), backend).model_dump()
+        st.session_state['extractor_'+article['id']] = 'curated graph' if seeded else backend_version(backend)
+    event=normalize_event(Event.model_validate(st.session_state[key]))
+    return expand_entailments(event) if inferred else event
 
 
 def source_text(article):
@@ -91,7 +95,7 @@ def dot_graph(event, selected=None):
     for e in event.entities:
         dot.append(quote(e.id) + ' [label=' + quote(e.label + '\n' + e.type) + '];')
     for r in event.relations:
-        if not inferred and r.status == 'inferred':
+        if not inferred and r.status == 'inferred' and not r.negated:
             continue
         label = ('NOT ' if r.negated else '') + r.relation + ' · ' + str(round(r.confidence,2))
         if r.comparison:
@@ -165,19 +169,33 @@ def inspect(article):
         st.caption(article.get('text_status','Pasted by user'))
         if article.get('annotation_note'):
             st.info(article['annotation_note'])
+    actual_backend=st.session_state.get('extractor_'+aid,'Unknown')
+    st.caption('Extraction: '+actual_backend)
+    parser_debug=None
+    if actual_backend==PARSER_VERSION:
+        parser_debug=parse_details(source_text(article))
+        with st.expander('What the parser understood', expanded=bool(parser_debug['observations'])):
+            st.caption('Observed statements come from the supplied text. This view does not independently verify news claims.')
+            st.dataframe([{k:v for k,v in row.items() if k!='evidence'} for row in parser_debug['observations']],hide_index=True,use_container_width=True)
+            st.caption('Trained syntax model: '+parser_debug['model']+' '+parser_debug['model_version']+' · '+str(parser_debug['processing_ms'])+' ms processing. Repeated inputs are cached.')
+            if parser_debug['legacy_adapter_used']:
+                st.caption('An explicit legacy mapping adapter supplied the event graph for this input. The trained token analysis is available below.')
+            with st.expander('Syntax and derivation details'):
+                st.json(parser_debug)
     if st.button('Extract this source with ' + backend, key='extract_'+aid):
         try:
             with st.spinner('Extracting an event using only the shared ontology…'):
-                updated = extract_rules(source_text(article)) if backend == 'Built-in language parser' else extract_ollama(source_text(article), backend)
+                updated = extract_event(source_text(article), backend)
                 st.session_state['graph_'+aid] = updated.model_dump()
-                st.session_state['extractor_'+aid] = PARSER_VERSION if backend == 'Built-in language parser' else backend
+                st.session_state['extractor_'+aid] = backend_version(backend)
                 for key in ['nodes_'+aid, 'edges_'+aid, 'summary_'+aid, 'raw_'+aid]:
                     st.session_state.pop(key, None)
             st.rerun()
         except Exception as exc:
             st.error('Extraction failed; previous graph retained. ' + str(exc))
-    columns = st.columns(3)
-    for col, template in zip(columns, library):
+    columns = st.columns(min(3,len(library)))
+    for index,template in enumerate(library):
+        col=columns[index % len(columns)]
         result = next(r for r in results if r['template_id']==template['id'])
         with col:
             st.metric(template['name'], '{:.0%}'.format(result['score']))
@@ -190,7 +208,7 @@ def inspect(article):
     else:
         st.warning('No suitable meme found. Inspect the partial scores or add evidence in the graph editor.')
     if not event.relations:
-        st.info('The built-in parser did not find a supported relationship in this passage. You can edit the graph below or use an Ollama model for broader language coverage.')
+        st.info('I could not establish a supported relationship in this passage. Include who acted, what they did, and any existing relationship or expectation. You can also edit the graph below.')
     left, right = st.columns([1.05, 1])
     with left:
         st.markdown('#### Event ontology')
@@ -251,6 +269,7 @@ def inspect(article):
             accuracy = st.slider('Structural accuracy', 1, 5, 3, key='acc_'+aid)
             feedback = st.text_area('Notes', key='notes_'+aid)
             payload = {'source':article, 'event':event.model_dump(), 'results':results, 'selected':selected,
+                       'parser_details':parser_debug,
                        'config':config(), 'extractor':st.session_state.get('extractor_'+aid, 'curated graph' if article.get('event') else PARSER_VERSION),
                        'template_annotations':library,
                        'captions':captions if selected else {}, 'feedback':{'relevance':relevance,'structural_accuracy':accuracy,'notes':feedback}}
@@ -260,10 +279,10 @@ def inspect(article):
             st.download_button('Download experiment JSON', json.dumps(payload,indent=2), file_name='meme2ontology_run.json', mime='application/json', key='json_'+aid)
     graph_editor(article, event)
     with st.expander('Research view: full intermediate JSON'):
-        st.json({'source':article, 'event':event.model_dump(), 'matching_config':config(), 'scores':results, 'selected':selected})
+        st.json({'source':article, 'event':event.model_dump(), 'parser_details':parser_debug, 'matching_config':config(), 'scores':results, 'selected':selected})
 
 
-news_tab, manual_tab, library_tab, method_tab = st.tabs(['News matches', 'Paste a situation', 'Three templates', 'How it works'])
+news_tab, manual_tab, library_tab, method_tab = st.tabs(['News matches', 'Paste a situation', 'Template library', 'How it works'])
 with news_tab:
     with st.form('news_search'):
         c1,c2,c3 = st.columns([3,1,1])
@@ -296,7 +315,7 @@ with news_tab:
     if mode=='Saved news examples':
         st.caption('Historical, sourced examples with researcher-written paraphrases and hand-annotated event graphs. These demonstrate matching, not automatic extraction. Two candidate matches and one deliberate abstention.')
     else:
-        st.caption('Multi-source live search · '+st.session_state.get('live_topic','Search above to begin')+'. Every retrieved article is parsed and scored against all three templates. Full text may be unavailable.')
+        st.caption('Multi-source live search · '+st.session_state.get('live_topic','Search above to begin')+'. Every retrieved article is parsed and scored against every loaded template. Full text may be unavailable.')
         report = st.session_state.get('search_report')
         if report:
             successes = sum(feed['status']=='ok' for feed in report['feeds'])
@@ -309,9 +328,9 @@ with news_tab:
             failures = []
             for index,article in enumerate(articles):
                 try:
-                    event = extract_rules(source_text(article)) if backend=='Built-in language parser' else extract_ollama(source_text(article),backend)
+                    event = extract_event(source_text(article),backend)
                     st.session_state['graph_'+article['id']] = event.model_dump()
-                    st.session_state['extractor_'+article['id']] = PARSER_VERSION if backend=='Built-in language parser' else backend
+                    st.session_state['extractor_'+article['id']] = backend_version(backend)
                     for key in ['nodes_','edges_','summary_','raw_']:
                         st.session_state.pop(key+article['id'],None)
                 except Exception as exc:
@@ -335,8 +354,10 @@ with news_tab:
 
 with manual_tab:
     st.markdown('### Start with one situation')
-    st.caption('Write a situation in everyday language or try an example. The built-in parser recognizes common patterns and marks inferred connections; more complex prose may need a local model or graph editing.')
-    chosen_example = st.selectbox('Load an example', [x['name'] for x in manual_examples])
+    st.caption('Write a situation in everyday language or try an example. The trained parser reads sentence structure; observed facts and inferred connections are shown separately. More complex prose may still need a local model or graph editing.')
+    names=[x['name'] for x in manual_examples]
+    default_example=next((i for i,name in enumerate(names) if name.startswith('DMK benchmark')),0)
+    chosen_example = st.selectbox('Load an example', names, index=default_example)
     with st.form('manual_input'):
         text = st.text_area('Article or situation', value=next(x['text'] for x in manual_examples if x['name']==chosen_example),
                             height=150, key='manual_text_'+chosen_example, max_chars=24000)
@@ -344,12 +365,12 @@ with manual_tab:
     if submit and text.strip():
         try:
             with st.spinner('Extracting supported relationships…'):
-                event = extract_rules(text) if backend=='Built-in language parser' else extract_ollama(text, backend)
+                event = extract_event(text, backend)
                 aid = 'manual_'+hashlib.sha256(text.encode()).hexdigest()[:16]
                 st.session_state['manual_article'] = {'id':aid,'title':'Your situation','text':text,'source':'Manual input',
                     'kind':'user input','event':event.model_dump()}
                 st.session_state['graph_'+aid] = event.model_dump()
-                st.session_state['extractor_'+aid] = PARSER_VERSION if backend=='Built-in language parser' else backend
+                st.session_state['extractor_'+aid] = backend_version(backend)
         except Exception as exc:
             st.error('Extraction failed: '+str(exc))
     if st.session_state.get('manual_article'):
@@ -363,13 +384,14 @@ with library_tab:
         left,right = st.columns([1,2])
         with left:
             path = ROOT/template['image_path']
-            if path.exists():
+            if path.is_file():
                 st.image(str(path), use_container_width=True)
         with right:
             st.markdown('### '+template['name'])
             st.write(template['abstract_description'])
             st.caption(template['attribution'])
-            st.link_button('Image source', template['image_source'])
+            if template['image_source']:
+                st.link_button('Image source', template['image_source'])
             with st.expander('Editable annotation file'):
                 st.code(str(ROOT/'memes/annotations'/(template['id']+'.json')))
                 st.json(template)
@@ -379,7 +401,7 @@ with method_tab:
     st.markdown('### Structure, with the evidence attached')
     st.write('Source text → event entities and relationships → consistent role assignments → weighted edge comparison → template or abstention → captions from role labels.')
     st.markdown('''1. Events and memes share a small typed vocabulary. Institution is a kind of Group, which is a kind of Agent.
-2. The matcher enumerates injective role assignments, preserving the same actor across every relationship. Roles may remain unassigned for partial scores.
+2. Shared ontology rules derive additional relationships, with confidence and source excerpts. The matcher searches consistent role assignments, preserving the same actor across every relationship. Roles may remain unassigned for partial scores.
 3. A relation contributes only when its direction, label, endpoints, and preference comparison agree. Its contribution is multiplied by the confidence of its evidence.
 4. A missing relationship adds zero. An explicitly negated relationship incurs a penalty. Reverse edges never count as matches.
 5. All essential edges must be supported, without explicit contradiction, and the score must meet your threshold before a meme is selected.''')
@@ -388,6 +410,6 @@ with method_tab:
     st.markdown('### What today’s demo establishes')
     st.write('The matcher can recover a template from an explicit event graph and explain the mapping. Saved news graphs are hand-authored; fictional examples test the full clause-parser pipeline. This does not establish that the approach generalizes, or that it outperforms keyword matching.')
     st.markdown('### What is deliberately small')
-    st.write('Exactly three templates. No paid APIs or model download. Optional Ollama extracts from the ontology only, without seeing the meme graphs. The built-in parser is a limited offline fallback. News summaries often omit essential evidence, and the app then abstains. Cross-publisher deduplication is a title-similarity heuristic. Captions are editable role labels, not automatically invented jokes.')
+    st.write(str(len(library))+' templates are loaded from JSON annotations. A small pretrained English model runs locally, with deterministic rules available in the backend selector. Optional Ollama and configured OpenAI-compatible models see the source and ontology only. The default uses trained syntax plus explicit semantic mapping, with a labeled rules fallback. News summaries often omit essential evidence, and the app then abstains. Cross-publisher deduplication is a title-similarity heuristic. Captions are editable role labels.')
     with st.expander('Shared ontology JSON'):
         st.json(ONTOLOGY)

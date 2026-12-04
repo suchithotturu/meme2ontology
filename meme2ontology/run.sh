@@ -7,4 +7,4 @@ if [ ! -x "$PYTHON" ]; then
   exit 1
 fi
 cd "$APP_DIR"
-exec "$PYTHON" -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --browser.gatherUsageStats false
+exec "$PYTHON" -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --server.runOnSave true --browser.gatherUsageStats false

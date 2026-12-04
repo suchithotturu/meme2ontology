@@ -9,6 +9,7 @@ font = "sans serif"
 [server]
 headless = true
 address = "127.0.0.1"
+runOnSave = true
 
 [browser]
 gatherUsageStats = false

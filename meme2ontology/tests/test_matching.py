@@ -52,7 +52,9 @@ def test_same_words_different_structure(template):
     data['entities'].append(dict(id='other',label='Different actor',type='Agent'))
     data['relations'][0]['source']='other'
     event=Event.model_validate(data)
-    assert rank(event,LIBRARY,threshold=0)[1] is None
+    # Directed matching cannot independently combine the actors. The new claim
+    # entailment can separately justify experiences for its public speaker.
+    assert rank(event,LIBRARY,threshold=0,allow_inferred=False)[1] is None
 
 
 @pytest.mark.parametrize('template', list(BY_ID))
@@ -69,10 +71,12 @@ def test_renaming_ids_and_labels_preserves_score(template):
 
 def test_reversed_cause_lowers_score():
     event=make_graph('surprised_pikachu')
-    original=match(event,BY_ID['surprised_pikachu'])['score']
+    # Isolate direction matching: enabling entailments intentionally restores
+    # causes from the still-supported predictably_causes assertion.
+    original=match(event,BY_ID['surprised_pikachu'],allow_inferred=False)['score']
     event.relations[1].source,event.relations[1].target='c','b'
-    assert match(event,BY_ID['surprised_pikachu'])['score'] < original
-    assert rank(event,LIBRARY)[1] is None
+    assert match(event,BY_ID['surprised_pikachu'],allow_inferred=False)['score'] < original
+    assert rank(event,LIBRARY,allow_inferred=False)[1] is None
 
 
 def test_preference_comparison_is_essential():
@@ -144,7 +148,7 @@ def test_duplicate_ids_rejected():
 
 def test_extractor_never_sees_templates():
     prompt=extraction_prompt('an article')
-    for name in ['Distracted Boyfriend','This Is Fine','Surprised Pikachu','caption_boxes','relationships']:
+    for name in ['Distracted Boyfriend','This Is Fine','Surprised Pikachu','caption_boxes','"relationships":']:
         assert name not in prompt
 
 

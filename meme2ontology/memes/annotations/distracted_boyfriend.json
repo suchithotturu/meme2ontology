@@ -13,11 +13,11 @@
       "description": "Decision maker"
     },
     "B": {
-      "type": "Commitment",
+      "type": "Entity",
       "description": "Existing commitment"
     },
     "C": {
-      "type": "Alternative",
+      "type": "Entity",
       "description": "Preferred alternative"
     }
   },

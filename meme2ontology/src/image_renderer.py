@@ -15,7 +15,7 @@ def render(template, captions, uploaded=None):
     path = ROOT / template['image_path']
     if uploaded is not None:
         image = ImageOps.exif_transpose(Image.open(BytesIO(uploaded))).convert('RGB')
-    elif path.exists():
+    elif path.is_file():
         image = Image.open(path).convert('RGB')
     else:
         image = Image.new('RGB', (1000, 700), '#24304b')
@@ -61,6 +61,11 @@ def render(template, captions, uploaded=None):
 
 
 def captions_for(event, result):
-    labels = {e.id:e.label for e in event.entities}
+    def short(label):
+        label=' '.join(label.split())
+        if len(label)<=80:return label
+        shortened=label[:77].rsplit(' ',1)[0]
+        return (shortened or label[:77])+'…'
+    labels = {e.id:short(e.label) for e in event.entities}
     # Labels only: no new allegations or LLM necessary for today's demo.
     return {role: labels.get(entity, '') for role, entity in result['mapping'].items()}

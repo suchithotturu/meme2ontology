@@ -2,6 +2,7 @@
 import pytest
 from src.ontology_extractor import extract_rules
 from src.models import validate_evidence
+from src.inference import expand_entailments
 from src.graph_matcher import rank,templates
 
 LIBRARY = templates()
@@ -16,9 +17,10 @@ def selection(text, inferred=True):
 def test_reported_sentence_and_interpretation_toggle():
     event, selected = selection(USER_TEXT)
     assert selected['template_id']=='distracted_boyfriend'
-    assert selected['score']==.795
+    # Relative neglect now comes from the ontology's 0.85 confidence rule.
+    assert selected['score']==.7913
     assert selection(USER_TEXT,inferred=False)[1] is None
-    assert {r.relation for r in event.relations if r.status=='inferred'}=={'neglects','prefers'}
+    assert {r.relation for r in expand_entailments(event).relations if r.status=='inferred'}=={'neglects','prefers'}
     labels = {e.id:e.label for e in event.entities}
     assert labels[selected['mapping']['A']]=='my friend'
     assert 'girlfriend' in labels[selected['mapping']['B']]
@@ -48,7 +50,6 @@ def test_related_everyday_forms_produce_complete_supported_match(text):
     'My friend does not have a girlfriend but has been hanging out with his other friend too much.',
     'If my friend has a girlfriend but has been hanging out with his other friend too much.',
     'Alex has a partner. Bob arrived. He is hanging out with friends too much.',
-    'The company says the fire is under control while its office is on fire.',
     'The company deleted backups, causing data loss. It was surprised by data loss.',
     'The company ignored warnings and disabled backups, causing data loss. It was not surprised by data loss.',
 ])
@@ -62,3 +63,11 @@ def test_long_input_stays_bounded_instead_of_crashing():
     event = extract_rules(text)
     assert len(event.entities)<=18
     assert any('limit' in item for item in event.unknowns)
+
+
+def test_minimizing_claim_is_an_auditable_interpretation():
+    # Refactor explicitly permits pragmatic normalcy claims such as under control.
+    # It remains an interpretation, and is excluded in stated-only matching.
+    text='The company says the fire is under control while its office is on fire.'
+    assert selection(text)[1]['template_id']=='this_is_fine'
+    assert selection(text,inferred=False)[1] is None

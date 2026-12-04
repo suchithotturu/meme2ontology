@@ -23,3 +23,11 @@ def test_png_exports_for_all_templates():
         output=render(template,captions_for(event,selected))
         image=Image.open(BytesIO(output));image.verify()
         assert image.format=='PNG'
+
+
+def test_caption_labels_trim_whitespace_and_shorten_long_values():
+    from src.models import Event
+    event=Event(summary='label',entities=[{'id':'a','label':'  a very long label\n'+'repeated words '*10,'type':'Agent'}],relations=[])
+    caption=captions_for(event,{'mapping':{'A':'a','B':None}})
+    assert len(caption['A'])<=80 and caption['A'].endswith('…')
+    assert '\n' not in caption['A'] and caption['B']==''

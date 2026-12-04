@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "types": {
     "Entity": null,
     "Agent": "Entity",
@@ -23,7 +23,7 @@
         "Agent"
       ],
       "target": [
-        "Goal"
+        "Entity"
       ],
       "meaning": "Wants to attain a goal"
     },
@@ -32,16 +32,20 @@
         "Agent"
       ],
       "target": [
-        "Goal"
+        "Entity"
       ],
-      "meaning": "Source favors target over explicit comparison entity; ternary relation"
+      "meaning": "Source favors target over explicit comparison entity; ternary relation",
+      "comparison": [
+        "Entity"
+      ],
+      "requires_comparison": true
     },
     "committed_to": {
       "source": [
         "Agent"
       ],
       "target": [
-        "Goal"
+        "Entity"
       ],
       "meaning": "Has an existing obligation or publicly established priority"
     },
@@ -50,7 +54,7 @@
         "Agent"
       ],
       "target": [
-        "Goal"
+        "Entity"
       ],
       "meaning": "Deprioritizes or fails to attend an existing obligation"
     },
@@ -61,7 +65,8 @@
       "target": [
         "Event"
       ],
-      "meaning": "Source brings about target; temporal order alone is insufficient"
+      "meaning": "Source brings about target; temporal order alone is insufficient",
+      "irreflexive": true
     },
     "experiences": {
       "source": [
@@ -135,7 +140,8 @@
       "target": [
         "Event"
       ],
-      "meaning": "Occurs before target; does not imply causation"
+      "meaning": "Occurs before target; does not imply causation",
+      "irreflexive": true
     },
     "performs": {
       "source": [
@@ -153,7 +159,84 @@
       "target": [
         "Outcome"
       ],
-      "meaning": "Evidence establishes outcome was foreseeable from action; entails causes, not vice versa"
+      "meaning": "Evidence establishes outcome was foreseeable from action; entails causes, not vice versa",
+      "irreflexive": true
+    },
+    "allied_with": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Agent"
+      ],
+      "meaning": "Explicit current partnership or alliance; no commitment is inferred from a single shared vote."
+    },
+    "formerly_allied_with": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Agent"
+      ],
+      "meaning": "Explicit historical alliance, which does not establish a current commitment."
+    },
+    "in_relationship_with": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Agent"
+      ],
+      "meaning": "Explicit ongoing personal relationship."
+    },
+    "spends_time_with": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Agent"
+      ],
+      "meaning": "Explicit time spent with another agent; does not itself establish attraction or neglect."
+    },
+    "votes_with": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Agent"
+      ],
+      "meaning": "Explicit voting alignment for the described issue; does not establish an alliance."
+    },
+    "supports": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Entity"
+      ],
+      "meaning": "Explicit support or alignment in the described situation."
+    },
+    "chooses_over": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Entity"
+      ],
+      "meaning": "Explicit behavioral choice of target instead of comparison in this situation.",
+      "comparison": [
+        "Entity"
+      ],
+      "requires_comparison": true
+    },
+    "spends_time_on": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Entity"
+      ],
+      "meaning": "Explicit allocation of time to an activity or subject; does not itself establish neglect."
     }
   },
   "patterns": [
@@ -168,14 +251,84 @@
     "NegativeSituation": "Prevents any neutral event matching the adverse situation role.",
     "performs": "Makes responsibility for the action explicit.",
     "predictably_causes": "Requires separately supported foreseeability rather than treating every consequence as predictable.",
-    "NegativeOutcome": "Distinguishes adverse consequences from neutral events or beneficial outcomes."
+    "NegativeOutcome": "Distinguishes adverse consequences from neutral events or beneficial outcomes.",
+    "Literal relationship predicates": "Preserve people and parties as Agents; represent relationships before deriving abstract commitment and priority roles."
   },
   "entailments": [
-    "predictably_causes(x,y) implies causes(x,y)"
+    "predictably_causes(x,y) implies causes(x,y)",
+    "prefers(a,c,comparison=b) and committed_to(a,b) imply relative neglects(a,b)",
+    "claims(a,p) and contradicts(p,s:NegativeSituation) imply experiences(a,s)"
   ],
   "notes": [
     "No automatic symmetry for contradicts: graph direction is proposition to circumstances.",
     "No inverse-edge or negation inference from missing edges.",
-    "Types form a single-parent hierarchy."
+    "Types form a single-parent hierarchy.",
+    "Commitment and Alternative remain legacy types for stored graphs. New extraction uses entity types; situational roles live in templates and edges.",
+    "Entailment rules use ?variable bindings, optional source_type/target_type/comparison_type or types constraints, and positive premises by default."
+  ],
+  "entailment_rules": [
+    {
+      "id": "predictable_implies_cause",
+      "if": [
+        {
+          "source": "?x",
+          "relation": "predictably_causes",
+          "target": "?y"
+        }
+      ],
+      "then": {
+        "source": "?x",
+        "relation": "causes",
+        "target": "?y"
+      },
+      "confidence_factor": 1.0,
+      "rationale": "A foreseeable causal relationship entails the causal relationship."
+    },
+    {
+      "id": "preference_deprioritizes_commitment",
+      "if": [
+        {
+          "source": "?a",
+          "relation": "prefers",
+          "target": "?c",
+          "comparison": "?b"
+        },
+        {
+          "source": "?a",
+          "relation": "committed_to",
+          "target": "?b"
+        }
+      ],
+      "then": {
+        "source": "?a",
+        "relation": "neglects",
+        "target": "?b"
+      },
+      "confidence_factor": 0.85,
+      "rationale": "Deprioritizing a committed option in favor of an alternative implies relative neglect in this situation, not abandonment or a private motive."
+    },
+    {
+      "id": "claim_links_adverse_circumstances",
+      "if": [
+        {
+          "source": "?a",
+          "relation": "claims",
+          "target": "?p"
+        },
+        {
+          "source": "?p",
+          "relation": "contradicts",
+          "target": "?s",
+          "target_type": "NegativeSituation"
+        }
+      ],
+      "then": {
+        "source": "?a",
+        "relation": "experiences",
+        "target": "?s"
+      },
+      "confidence_factor": 0.75,
+      "rationale": "Publicly issuing a reassuring claim contradicted by active adverse circumstances links the speaker to those circumstances; this is a pragmatic inference."
+    }
   ]
 }

@@ -1,10 +1,8 @@
-# Meme2Ontology — local prototype v0.2
+# Meme2Ontology — local prototype v0.4
 
-A small working experiment: convert a situation into a typed event graph, map that graph consistently onto three meme templates, and explain the result. Exactly **Distracted Boyfriend**, **This Is Fine**, and **Surprised Pikachu**.
+Convert a supplied situation into a typed event graph, derive auditable relationships from shared ontology rules, and find a consistent mapping to meme roles. Distracted Boyfriend, This Is Fine, and Surprised Pikachu are bundled. Templates are data files; extraction never reads their names, graphs, weights, or captions.
 
-The prototype is intentionally narrower than the original research specification. It prioritizes an inspectable matcher, a usable local interface, news retrieval, graph editing, and image export. It does **not** claim that general automatic news understanding is solved.
-
-## Start now
+## Start
 
 From the workspace root:
 
@@ -12,9 +10,7 @@ From the workspace root:
 ./meme2ontology/run.sh
 ```
 
-Open [the local app](http://127.0.0.1:8501). The environment and dependencies have already been created in the workspace's `.venv`. The launch script binds to loopback only. Stop it with Ctrl+C in its terminal.
-
-For a fresh environment, from the workspace root:
+Open [the local app](http://127.0.0.1:8501). For a fresh environment:
 
 ```sh
 python3 -m venv .venv
@@ -22,107 +18,132 @@ python3 -m venv .venv
 ./meme2ontology/run.sh
 ```
 
-Python 3.9 or later. No API keys. No model download required. Dependencies are pinned to the versions verified here. The urllib3 pin supports this Mac's system Python / LibreSSL combination.
+Python 3.9 or later. The default spaCy English parser runs locally without an API key or LLM server. Dependencies include its small pretrained model. Syntax is learned; ontology mapping is explicit semantic rules. No model has been fine-tuned for this project.
 
-## Three-minute walkthrough
+## Try the approach
 
-1. Start on **News matches**. The saved collection contains three historical news examples, linked to their sources. Their researcher-written paraphrases and hand-annotated graphs are explicitly labeled. FTX is selected initially so you immediately see a complete match, its evidence, graph, mapped labels, and meme image.
-2. Choose **Meta**. With interpretations included it scores **0.795** for Distracted Boyfriend. Turn off **Include inferred relationships**: the score drops to **0.285** and no template is recommended. The source reports proposed cuts and AI expansion; interpreting those as neglect and relative preference is an inference.
-3. Choose **Unity**. It scores **0.485** for Pikachu but the app abstains. Backlash does not establish expressed surprise or foreseeability. This is a deliberate negative control.
-4. In **Paste a situation**, load the fictional Pikachu example and click **Extract and match**. The built-in language parser constructs the graph and obtains **1.0**, independently of the template annotations. Equivalent fictional examples work for the other two templates.
-5. Click **Find live news** for any topic. The app searches Google News, Bing News, BBC, The Guardian, NPR, and Al Jazeera **concurrently**, filters recent relevant stories, and selects 5–15 articles with publisher diversity where available. All returned stories are parsed and scored against all three templates. **Search coverage and feed errors** shows which feeds responded, relevant counts, and failures. **Analyze all retrieved articles** reprocesses the whole collection with your selected backend. Inspect a story, extract its event, or edit its graph. Every relationship needs an exact evidence snippet in the displayed source text. Download a meme PNG or a complete experiment JSON.
+1. Open **Paste a situation** and choose **Deterministic language rules** in the sidebar.
+2. Enter `DMK voting with BJP instead of Congress for delimitation` and click **Extract and match**.
+3. With interpretations enabled, Distracted Boyfriend scores **0.7762**: A = DMK, B = Congress, C = BJP. Extraction supplies preference (0.9) and a presupposed commitment (0.75); the ontology derives relative neglect at `min(0.9, 0.75) × 0.85 = 0.6375`.
+4. Inspect the inferred relationship's evidence and rule rationale. Disable **Include inferred relationships**: the app abstains. The input's contrast presupposes an expected choice; it does not prove an actual prior alliance, private motives, or permanent realignment.
+5. Try `The CEO says things are under control amid layoffs and protests`, or `The company ignored warnings and raised fees, triggering backlash then expressed shock`. The rule pipeline selects This Is Fine and Surprised Pikachu respectively.
 
-The saved collection is never presented as live search output. Local retrieval smoke-test snapshots are excluded from version control and are not fallback search results.
+The trained parser remains the default backend. Its richer syntax mapping can differ in confidence and coverage from the deterministic backend. A clearly labeled rules fallback handles constructions outside its mapping. The original girlfriend sentence and the longer DMK alliance scenario remain covered through the regular user flow.
 
-## What works without a local LLM
+**News matches** includes labeled historical demonstrations with hand-authored graphs. **Find live news** queries Google News, Bing News, BBC, The Guardian, NPR, and Al Jazeera concurrently. Returned stories are parsed against every loaded template. Coverage diagnostics show feed failures, counts, and publisher diversity. Access restrictions and sparse summaries can leave insufficient evidence. Saved examples are never substituted for live search results.
 
-- All three sourced template images are bundled, with attribution in their JSON annotations. You can upload a replacement image.
-- Deterministic weighted graph matching, consistent role mappings, explicit preference comparison, confidence weighting, contradiction penalties, and abstention.
-- Historical news demonstrations; fictional situations that exercise extraction → matching → rendering.
-- Parallel multi-feed topic search, source URLs, dates, publisher diversity, deduplication with combined retrieval provenance, per-feed diagnostics, and concurrent best-effort article text.
-- A validated graph editor, read-only JSON research view, graph diagrams, editable mapped captions, PNG download, and local run records.
-- A built-in language parser for common relationships, disproportionate attention, resource shifts, reassurance amid adversity, explicit causal statements, and short local pronoun references. Explicit ontology clauses also work.
+The graph editor, source paste, editable captions, PNG download, and experiment JSON remain available. Saved runs under `outputs/runs/` include source text, entities, relations, inference rationales, matching configuration, full template annotations, captions, and extractor metadata.
 
-The fallback parser is **not** a general prose extractor. It now handles, for example, `my friend has a girlfriend but has been hanging out with his other friend too much`. That produces an Agent, existing Commitment, attention Action, and Alternative. Neglect and preference are marked **inferred**, with explanations, at confidences 0.65 and 0.75; the structural score is 0.795 with interpretations enabled. It makes no assertion of attraction or cheating. Turn off inferred relationships and the recommendation disappears. Ordinary friendship, explicit negation, a different actor, or ambiguous intervening subjects do not receive the same match.
-
-These are transparent language rules, not trained language understanding. Unsupported claims remain unknown; arbitrary prose can still require graph editing or an existing Ollama model. Coreference is deliberately local and bounded. The rules never receive template annotations or compute matching scores. Input graphs are bounded rather than failing on long passages.
-
-## Optional Ollama
-
-No Ollama installation or model was available on this machine during development. If you already run it at `http://127.0.0.1:11434`, choose a model from the sidebar and click **Extract this source**. The backend uses `/api/tags` and `/api/generate`, temperature zero, and a structured JSON schema. Model inference was not integration-tested here.
-
-The extractor sees the source, shared vocabulary, and event JSON schema. It does **not** see template names, template graph structures, captions, or match scores. A regression test checks for leakage of template metadata into the extraction prompt. Retrieved text is JSON-quoted as untrusted data. Structured output is validated for types, relation endpoints, confidence bounds, and verbatim evidence. Those checks do not prove the truth of an LLM's interpretation; review it in the UI.
-
-Live articles are initially processed by the built-in language parser. The headline, summary, and accessible body are included. Choose an Ollama model and use either the selected-article extraction button or **Analyze all retrieved articles**. Local model calls in batch mode run sequentially to avoid overloading one inference server; feed and page retrieval run concurrently.
-
-## Architecture
+## Architecture and contracts
 
 ```text
-app.py                        Streamlit interaction and research views
-src/models.py                 Pydantic event schema, ontology hierarchy, evidence validation
-src/ontology_extractor.py     Backend dispatch and optional template-blind Ollama extraction
-src/language_rules.py         Evidence-backed everyday-language rules, version language-rules-0.2
-src/news_retrieval.py         Six concurrent feeds, relevance/time filters, diversity, diagnostics, page text
-src/graph_matcher.py          NetworkX multigraph and exhaustive role assignment
-src/image_renderer.py         Role-label captions and Pillow PNG rendering
-src/evaluation.py             Local JSON run records with package/model/config metadata
-ontology/schema.json          Small versioned shared vocabulary
-memes/annotations/*.json      Human-editable template roles, edges, weights, caption boxes
-memes/templates/*.jpg         Sourced image assets
-data/news_examples.json       Hand-annotated historical news, with provenance and caveats
-data/manual_examples.json     Fictional offline extraction demonstrations
-tests/                        Independent matcher tests and app smoke checks
-outputs/                      Example PNGs and reproducible demo results
+ontology/schema.json          Types, predicate endpoint constraints, declarative entailments
+src/text_utils.py             Canonical labels, normalized excerpts, sentence numbering
+src/models.py                 Events, template models, evidence checks, partial sanitization
+src/semantic_parser.py        Learned syntax plus explicit semantic mapping and rules fallback
+src/language_rules.py         Template-blind deterministic language constructions
+src/ontology_extractor.py     Extractor registry, Ollama/API adapters, one repair attempt
+src/inference.py              Pure canonicalization and bounded forward chaining
+src/graph_matcher.py          Validated templates, MRV backtracking and score bounds
+src/news_retrieval.py         Concurrent feeds, filters, diversity and page retrieval
+src/image_renderer.py         Mapped role labels, caption trimming and PNG rendering
+src/evaluation.py             Local experiment records and environment metadata
+app.py / demo.py              Interactive app and reproducible offline examples
+memes/annotations/*.json      Template roles, relationships, weights and caption placement
 ```
 
-JSON template files can be edited directly; reload the app to use changes. Event graphs can be edited through tables or validated JSON in the app. Runtime changes remain in session state until saved as a run. Saved runs are under `outputs/runs/` and contain the source, extraction backend/model name, full event graph, full template annotations, configuration, mapping, scores, captions, feedback, and package versions.
+Ontology version **0.2.0** retains legacy types for old graph files. New extraction uses what entities are: a party or person stays an Agent, an organization can be a Group/Institution, and an activity can be an Action. “Existing commitment” and “preferred alternative” are roles assigned by graph structure. `prefers`, `committed_to`, `neglects`, and `desires` accept Entity targets; preferences include an explicit comparison.
 
-The shared vocabulary adds `Action`, `NegativeSituation`, `NegativeOutcome`, `performs`, and `predictably_causes`. These make agency, adverse circumstances, and foreseeability explicit. `predictably_causes` entails `causes`; the clause parser materializes that entailment. General model output still needs both edges to receive both weights. Public reassurance does not imply private belief or psychological denial.
+`MemeTemplate`, `TemplateRole`, and `TemplateEdge` validate every annotation on load. Unknown types/predicates, invalid endpoints or comparisons, nonpositive weights, and unknown caption roles fail immediately with the offending filename. A missing optional image uses a blank preview where a user can upload an image.
 
-## Matching mathematics
+Relations carry status, confidence, rationale, exact evidence, and optional 1-based `evidence_sentences`. Multiple excerpts use ` ... ` between segments. Validation normalizes whitespace and smart quotes and checks each segment against the input plus sentence-index bounds. This checks grounding, not whether an excerpt logically proves the relation. `sanitize_event` preserves valid graph fragments and records rejected entities/edges in `unknowns` without mutating the raw input.
 
-Let template roles be \(R\), event entities be \(V\), and template edges be \(E\). Enumerate type-compatible, injective assignments \(f:R\to V\cup\{\bot\}\). `Institution → Group → Agent` is a permitted type hierarchy. \(\bot\) denotes an unassigned role.
+`normalize_event` merges canonical labels only when their ontology types are compatible, retaining the more specific type and rewriting IDs including comparisons. Invalid merged choice/causal loops are removed with an explanation. `expand_entailments` interprets the schema's declarative rules for at most four rounds and 60 relations:
 
-Assignments first maximize the number of mapped roles. Within that set, maximize:
+- `predictably_causes(x,y)` implies `causes(x,y)` with factor 1.0.
+- `prefers(a,c,comparison=b)` and `committed_to(a,b)` imply `neglects(a,b)` with factor 0.85.
+- `claims(a,p)` and `contradicts(p,s)` imply `experiences(a,s)` when s is a NegativeSituation, with factor 0.75.
 
-\[
-S(f)=\operatorname{clip}_{[0,1]}\left[\frac{\sum_{e\in E} w_e c^+_e(f)-\lambda\sum_{e\in E}w_e c^-_e(f)}{\sum_{e\in E}w_e}\right].
-\]
+Derived edges are inferred, use the minimum premise confidence times the factor, and combine premise excerpts and sentence indices. An explicit negative blocks the corresponding positive inference. Equal or stronger existing assertions are not duplicated. Input Events are copied; repeated matching does not mutate extraction results.
 
-- \(w_e\) is the annotation's configurable edge weight.
-- \(c^+_e\) is the maximum confidence among eligible positive event edges with the same direction, predicate, endpoints, and comparison entity.
-- \(c^-_e\) is the maximum confidence among explicitly negated assertions of that exact edge. A normal `contradicts` predicate is an ontology edge, distinct from negating an assertion.
-- Missing evidence contributes zero. Opposite directions do not match. Duplicated assertions cannot inflate a score.
-- \(\lambda\) is the contradiction penalty, default 1. Inferred edges are eligible only when enabled.
-- Maximum role coverage prevents dropping a known entity solely to escape a contradiction. Label wording never enters the score.
+## Matching
 
-For ternary preference, the edge is `A prefers C over B`; all three endpoints must preserve the same mapping used for `A committed_to B` and `A neglects B`.
+The matcher prefilters type-compatible candidates by incident predicate evidence, orders roles by candidate count (MRV), and uses injective recursive backtracking with optimistic score bounds. Roles can be unassigned. It does not enumerate a Cartesian product of all entities.
 
-A recommendation requires both the threshold (default **0.70**) **and all essential edges**, with no explicitly contradicted essential edge. Partial scores remain visible even when the app returns **No suitable meme found**. Weights and required flags live in the JSON annotations; threshold and contradiction penalty are adjustable in the UI. This conservative essential-edge rule is a deliberate simplification for this demo.
+For assignment f:
 
-Confidence is an annotation/extraction input, not a calibrated probability. These hand-set scores measure structural coverage, not probability of truth or humor quality. The algorithm enumerates all compatible assignments for three roles; event graphs are bounded to 18 entities and 60 relationships.
+```text
+score(f) = clip((Σ weight × positive_confidence
+                − penalty × Σ weight × negative_confidence) / Σ weight, 0, 1)
+```
 
-## Verify and reproduce
+Each edge uses the maximum eligible positive/negative confidence for its exact direction, predicate, endpoints, and comparison. Duplicate assertions cannot inflate scores. Positive interpretations are excluded when disabled; explicit negatives remain effective. An unassigned role cannot hide a contradiction when incident evidence uniquely anchors its entity.
+
+Assignments prioritize essential-edge completion without contradiction, then score, essential coverage, absence of essential contradiction, and role coverage. Zero-score completions never get a completion bonus over positive partial evidence. A recommendation requires **all essential edges**, **no essential contradiction**, and the threshold (default 0.70). Partial scores remain visible. These scores describe structural fit; confidence weights are hand-set and are not calibrated probabilities.
+
+The Event contract permits up to 64 entities and 60 relations; deterministic extraction and LLM prompting use smaller working limits. Tests cover dense 18-entity events and a six-role template within 50 ms on the development machine. Worst-case matching remains combinatorial; this is not an unlimited-scale guarantee.
+
+## Optional models and registry
+
+For Ollama already running at `http://127.0.0.1:11434`, refresh local models and select one in the sidebar. The adapter uses `/api/tags` and `/api/generate` with temperature zero and the Event JSON schema.
+
+For an OpenAI-compatible chat-completions endpoint, configure the environment before starting Streamlit:
+
+```sh
+export LLM_BASE_URL='http://127.0.0.1:1234/v1'
+export LLM_MODEL='your-model-name'
+# Set LLM_API_KEY if the endpoint requires authentication.
+./meme2ontology/run.sh
+```
+
+The API option appears when a model plus base URL or key is configured. If only a key/model are set, the default base URL is `https://api.openai.com/v1`. Requests go to `/chat/completions` using JSON-object output; endpoints must support that contract. No heavy client SDK is required. Both LLM adapters see numbered source sentences, the ontology, Event schema, and three domain-diverse examples. They receive one validation repair attempt with the exact error; remaining malformed edges are sanitized. Valid grounded negative edges from the first attempt are retained if repair omits them. Transport/authentication errors are reported by the app. Provider contracts are tested with mocks; live LLM inference has not been validated here.
+
+Custom extractors implement `extract(text) -> Event` and a `version` string, then call `register_extractor(name, extractor)`. `FunctionExtractor(callable, version)` adapts a function. Registered providers appear in the backend selector. Preserve template blindness when adding a provider.
+
+## Add a template or inference rule
+
+Drop a JSON file into `memes/annotations/`, then reload the app. No extractor or matcher changes are needed for graphs expressible in the existing ontology:
+
+```json
+{
+  "id": "filtering_choices",
+  "name": "Filtering choices",
+  "roles": {"A": {"type": "Agent"}, "B": {"type": "Entity"}, "C": {"type": "Entity"}},
+  "relationships": [
+    {"source": "A", "relation": "rejects", "target": "B", "weight": 1, "required": true},
+    {"source": "A", "relation": "prefers", "target": "C", "comparison": "B", "weight": 1, "required": true}
+  ]
+}
+```
+
+`Alex rejects spam. Alex prefers email over spam.` matches this fourth template. Add optional `image_path`, attribution/source metadata, descriptions, and normalized caption boxes for a rendered template. Tests validate, load, rank, and display a fourth annotation dynamically.
+
+General entailments live in `ontology/schema.json`. Pattern strings beginning with `?` bind variables across premises. Endpoint constraints can use `source_type`, `target_type`, or `comparison_type` (a type string or list); a `types` dictionary can constrain bound entity variables. Example:
+
+```json
+{
+  "id": "foreseeable_is_causal",
+  "if": [{"source": "?x", "relation": "predictably_causes", "target": "?y"}],
+  "then": {"source": "?x", "relation": "causes", "target": "?y"},
+  "confidence_factor": 1.0,
+  "rationale": "A foreseeable causal consequence is also a causal consequence."
+}
+```
+
+New predicates belong in the shared ontology with endpoint constraints. The generic deterministic explicit-predicate path and LLM prompt pick up the vocabulary; understanding new natural paraphrases may still require a general language rule or a stronger extractor. Adding template JSON does not itself teach language understanding.
+
+## Verify and limitations
 
 From the workspace root:
 
 ```sh
 .venv/bin/python -m pytest -q meme2ontology/tests -c meme2ontology/pytest.ini
 .venv/bin/python meme2ontology/demo.py
+.venv/bin/python meme2ontology/benchmark_parser.py
 ```
 
-Alternatively, inside `meme2ontology`, use `../.venv/bin/python -m pytest -q`.
+See [the refactor report](experiments/REFACTOR_REPORT.md) for exact pytest output, changed files, and acceptance coverage, and [the development benchmark](experiments/PARSER_BENCHMARK.md) for parser measurements. Generated artifacts stay under ignored `outputs/`.
 
-The test suite includes the reported everyday-language sentence, related phrasings and nearby negative controls, bounded extraction, concurrent feed retrieval with a simulated provider failure, publisher diversity, provenance, relevance/time filters, app batch-search interaction, two independent graph positives per template, a disconnected-actor negative per template, an incomplete graph per template, unrelated situations, renamed labels and IDs, reversed causation, a mismatched preference comparison, duplicate evidence, negation penalties, inference toggles, typed validation, source evidence, prompt separation, PNG integrity, and Streamlit interactions. Validation: **63 tests passed**. These synthetic cases are not evidence of generalization.
+Extraction is still the main limitation: lexical coverage, ambiguous grammar, long-range coreference, temporal scope, and negation scope can fail. Pragmatic inferences can overinterpret contrast or a reassuring claim. Inspect their rationale and compare stated-only results. News text availability and title deduplication remain imperfect. The synthetic development tests are not held-out evidence of accuracy or humor quality. A useful next experiment is a template-blind, unseen article set measuring unsupported edges and abstention as well as selection accuracy.
 
-`demo.py` writes one fictional example PNG for each template, two labeled news-example PNGs, and `outputs/demo_results.json`. The Unity case generates no recommendation.
-
-## Limits and next experiment
-
-The biggest remaining issue is **event extraction**, not the mechanics of matching. RSS titles often lack enough relational evidence. Aggregator redirects, publisher access restrictions, paywalls, and missing text reduce coverage. Six feeds are queried independently; individual failures are visible and do not abort the remaining results. The app does not bypass those restrictions. Cross-source deduplication is approximate title similarity, not event clustering. The graph editor and source-paste mode are dependable fallbacks.
-
-This version omits the original prompt's TF-IDF and direct-LLM baselines, three generated joke variants, large evaluation workflow, and automatic graph extraction across many events. Captions are mapped role labels that you can edit, so the renderer adds no factual allegations of its own. Model version hashes are not recorded; optional Ollama records the selected model name. Uploaded image bytes are not stored in run records.
-
-Next, annotate a small, unseen set of news articles *without looking at templates*, then compare graph selection against keyword similarity and blinded human judgments. Measure abstention and unsupported-edge rates as well as selection accuracy. Test extraction separately from matching, and evaluate an existing local model if available.
-
-Image sources and rights holders are recorded in each template annotation. These are copyrighted meme templates used in a private local research demo, not assets represented as openly licensed. Replace them through the upload control if you prefer your own assets.
+Image sources and rights holders are recorded in annotations. Bundled meme images are not represented as openly licensed assets.
