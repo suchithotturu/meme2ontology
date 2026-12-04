@@ -1,0 +1,181 @@
+{
+  "version": "0.1.0",
+  "types": {
+    "Entity": null,
+    "Agent": "Entity",
+    "Group": "Agent",
+    "Institution": "Group",
+    "Object": "Entity",
+    "Goal": "Entity",
+    "Commitment": "Goal",
+    "Alternative": "Goal",
+    "Event": "Entity",
+    "Action": "Event",
+    "NegativeSituation": "Event",
+    "Outcome": "Event",
+    "Belief": "Entity",
+    "Proposition": "Entity",
+    "NegativeOutcome": "Outcome"
+  },
+  "relations": {
+    "desires": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Goal"
+      ],
+      "meaning": "Wants to attain a goal"
+    },
+    "prefers": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Goal"
+      ],
+      "meaning": "Source favors target over explicit comparison entity; ternary relation"
+    },
+    "committed_to": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Goal"
+      ],
+      "meaning": "Has an existing obligation or publicly established priority"
+    },
+    "neglects": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Goal"
+      ],
+      "meaning": "Deprioritizes or fails to attend an existing obligation"
+    },
+    "causes": {
+      "source": [
+        "Event"
+      ],
+      "target": [
+        "Event"
+      ],
+      "meaning": "Source brings about target; temporal order alone is insufficient"
+    },
+    "experiences": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Event"
+      ],
+      "meaning": "Source undergoes or is directly affected by target"
+    },
+    "expects": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Entity"
+      ],
+      "meaning": "Anticipates a proposition, event, or outcome"
+    },
+    "claims": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Proposition"
+      ],
+      "meaning": "Publicly asserts target; no assumption about private belief"
+    },
+    "contradicts": {
+      "source": [
+        "Proposition"
+      ],
+      "target": [
+        "Event",
+        "Proposition"
+      ],
+      "meaning": "Proposition is incompatible with target circumstances or proposition"
+    },
+    "rejects": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Entity"
+      ],
+      "meaning": "Explicitly turns down target"
+    },
+    "surprised_by": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Outcome"
+      ],
+      "meaning": "Explicitly expresses surprise at an outcome"
+    },
+    "negatively_affects": {
+      "source": [
+        "Event"
+      ],
+      "target": [
+        "Agent",
+        "Goal"
+      ],
+      "meaning": "Adversely affects target"
+    },
+    "precedes": {
+      "source": [
+        "Event"
+      ],
+      "target": [
+        "Event"
+      ],
+      "meaning": "Occurs before target; does not imply causation"
+    },
+    "performs": {
+      "source": [
+        "Agent"
+      ],
+      "target": [
+        "Action"
+      ],
+      "meaning": "Source undertakes the action"
+    },
+    "predictably_causes": {
+      "source": [
+        "Action"
+      ],
+      "target": [
+        "Outcome"
+      ],
+      "meaning": "Evidence establishes outcome was foreseeable from action; entails causes, not vice versa"
+    }
+  },
+  "patterns": [
+    "Conflicting preferences",
+    "Neglect of an existing commitment",
+    "Contradiction of negative circumstances",
+    "Expectation versus reality",
+    "Self-inflicted consequences"
+  ],
+  "extensions": {
+    "Action": "Needed as the target of performs.",
+    "NegativeSituation": "Prevents any neutral event matching the adverse situation role.",
+    "performs": "Makes responsibility for the action explicit.",
+    "predictably_causes": "Requires separately supported foreseeability rather than treating every consequence as predictable.",
+    "NegativeOutcome": "Distinguishes adverse consequences from neutral events or beneficial outcomes."
+  },
+  "entailments": [
+    "predictably_causes(x,y) implies causes(x,y)"
+  ],
+  "notes": [
+    "No automatic symmetry for contradicts: graph direction is proposition to circumstances.",
+    "No inverse-edge or negation inference from missing edges.",
+    "Types form a single-parent hierarchy."
+  ]
+}

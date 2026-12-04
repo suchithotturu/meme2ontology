@@ -1,0 +1,77 @@
+{
+  "id": "surprised_pikachu",
+  "name": "Surprised Pikachu",
+  "image_path": "memes/templates/surprised_pikachu.jpg",
+  "image_source": "https://i.imgflip.com/2kbn1e.jpg",
+  "attribution": "Pikachu from Pok\u00e9mon anime (Nintendo / Creatures / GAME FREAK and anime rights holders); meme copy hosted by Imgflip. Local research demo; no redistribution license asserted.",
+  "literal_description": "Pikachu looks surprised with an open mouth.",
+  "abstract_description": "An agent acts, the action predictably causes an outcome, and that same agent expresses surprise.",
+  "mechanism": "Surprise at a foreseeable consequence of one\u2019s own action.",
+  "roles": {
+    "A": {
+      "type": "Agent",
+      "description": "Actor who is surprised"
+    },
+    "B": {
+      "type": "Action",
+      "description": "Actor\u2019s action"
+    },
+    "C": {
+      "type": "NegativeOutcome",
+      "description": "Foreseeable consequence"
+    }
+  },
+  "relationships": [
+    {
+      "source": "A",
+      "relation": "performs",
+      "target": "B",
+      "weight": 2,
+      "required": true
+    },
+    {
+      "source": "B",
+      "relation": "causes",
+      "target": "C",
+      "weight": 3,
+      "required": true
+    },
+    {
+      "source": "A",
+      "relation": "surprised_by",
+      "target": "C",
+      "weight": 3,
+      "required": true
+    },
+    {
+      "source": "B",
+      "relation": "predictably_causes",
+      "target": "C",
+      "weight": 2,
+      "required": true
+    }
+  ],
+  "caption_boxes": {
+    "A": [
+      0.03,
+      0.015,
+      0.94,
+      0.1
+    ],
+    "B": [
+      0.03,
+      0.13,
+      0.94,
+      0.12
+    ],
+    "C": [
+      0.03,
+      0.265,
+      0.94,
+      0.12
+    ]
+  },
+  "example_applications": [
+    "An administrator ignores a stated storage limit, then expresses surprise when writes fail."
+  ]
+}

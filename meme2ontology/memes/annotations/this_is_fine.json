@@ -1,0 +1,70 @@
+{
+  "id": "this_is_fine",
+  "name": "This Is Fine",
+  "image_path": "memes/templates/this_is_fine.jpg",
+  "image_source": "https://i.imgflip.com/wxica.jpg",
+  "attribution": "This Is Fine / On Fire by KC Green, Gunshow (2013); meme copy hosted by Imgflip. Copyright retained by KC Green. Local research demo; no redistribution license asserted.",
+  "literal_description": "A dog sits with coffee in a burning room and says things are fine.",
+  "abstract_description": "An agent publicly claims normalcy despite incompatible adverse circumstances.",
+  "mechanism": "Mismatch between a reassuring claim and unfavorable reality. No inference of private denial.",
+  "roles": {
+    "A": {
+      "type": "Agent",
+      "description": "Affected agent"
+    },
+    "B": {
+      "type": "NegativeSituation",
+      "description": "Adverse circumstances"
+    },
+    "C": {
+      "type": "Proposition",
+      "description": "Reassuring public claim"
+    }
+  },
+  "relationships": [
+    {
+      "source": "A",
+      "relation": "experiences",
+      "target": "B",
+      "weight": 3,
+      "required": true
+    },
+    {
+      "source": "A",
+      "relation": "claims",
+      "target": "C",
+      "weight": 3,
+      "required": true
+    },
+    {
+      "source": "C",
+      "relation": "contradicts",
+      "target": "B",
+      "weight": 4,
+      "required": true
+    }
+  ],
+  "caption_boxes": {
+    "A": [
+      0.04,
+      0.02,
+      0.42,
+      0.15
+    ],
+    "B": [
+      0.03,
+      0.73,
+      0.44,
+      0.23
+    ],
+    "C": [
+      0.53,
+      0.74,
+      0.44,
+      0.23
+    ]
+  },
+  "example_applications": [
+    "An organization says operations are normal while services are offline."
+  ]
+}

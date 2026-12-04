@@ -1,0 +1,71 @@
+{
+  "id": "distracted_boyfriend",
+  "name": "Distracted Boyfriend",
+  "image_path": "memes/templates/distracted_boyfriend.jpg",
+  "image_source": "https://i.imgflip.com/1ur9b0.jpg",
+  "attribution": "Photograph by Antonio Guillem; distributed as a meme template by Imgflip. Copyright retained by the photographer. Local research demo; no redistribution license asserted.",
+  "literal_description": "A man looks toward another woman while his partner reacts.",
+  "abstract_description": "An agent neglects an existing commitment in favor of a tempting alternative.",
+  "mechanism": "Competing priorities displace an established commitment.",
+  "roles": {
+    "A": {
+      "type": "Agent",
+      "description": "Decision maker"
+    },
+    "B": {
+      "type": "Commitment",
+      "description": "Existing commitment"
+    },
+    "C": {
+      "type": "Alternative",
+      "description": "Preferred alternative"
+    }
+  },
+  "relationships": [
+    {
+      "source": "A",
+      "relation": "committed_to",
+      "target": "B",
+      "weight": 3,
+      "required": true
+    },
+    {
+      "source": "A",
+      "relation": "neglects",
+      "target": "B",
+      "weight": 3,
+      "required": true
+    },
+    {
+      "source": "A",
+      "relation": "prefers",
+      "target": "C",
+      "weight": 4,
+      "required": true,
+      "comparison": "B"
+    }
+  ],
+  "caption_boxes": {
+    "A": [
+      0.43,
+      0.64,
+      0.24,
+      0.22
+    ],
+    "B": [
+      0.7,
+      0.6,
+      0.29,
+      0.24
+    ],
+    "C": [
+      0.03,
+      0.59,
+      0.35,
+      0.25
+    ]
+  },
+  "example_applications": [
+    "A team abandons maintenance to chase a new product."
+  ]
+}

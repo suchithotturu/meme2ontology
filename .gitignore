@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+meme2ontology/outputs/runs/
+meme2ontology/outputs/*
+!meme2ontology/outputs/.gitkeep
+meme2ontology/data/live_news_smoke.json
+.env
+.env.*
+!.env.example
+.DS_Store

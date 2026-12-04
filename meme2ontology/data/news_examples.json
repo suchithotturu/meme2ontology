@@ -1,0 +1,186 @@
+[
+  {
+    "id": "meta",
+    "title": "Meta considers metaverse cuts while expanding AI",
+    "url": "https://au.investing.com/news/stock-market-news/meta-to-cut-up-to-30-of-metaverse-budget-bloomberg-news-reports-4156190",
+    "published": "2025-12-04",
+    "text": "Meta had made the metaverse a central corporate priority. In December 2025, Reuters reported that the company was considering reductions of up to 30% in the metaverse budget, while expanding its AI efforts and aggressively recruiting AI talent. Treating reduced attention as neglect, or AI as a preferred alternative, is an interpretation rather than an explicit statement of motive.",
+    "summary": "Meta had made the metaverse a central corporate priority. In December 2025, Reuters reported that the company was considering reductions of up to 30% in the metaverse budget, while expanding its AI efforts and aggressively recruiting AI talent. Treating reduced attention as neglect, or AI as a preferred alternative, is an interpretation rather than an explicit statement of motive.",
+    "source": "Reuters / Investing.com",
+    "kind": "curated historical news",
+    "text_status": "Researcher-written paraphrase of linked source; evidence snippets refer to this paraphrase.",
+    "annotation_note": "Hand-annotated during prototype creation. Proposed cuts only. Disable inferred edges to see the match disappear.",
+    "event": {
+      "summary": "Reported metaverse budget reductions alongside AI expansion; preference and neglect are interpretations.",
+      "entities": [
+        {
+          "id": "meta",
+          "label": "Meta",
+          "type": "Institution"
+        },
+        {
+          "id": "metaverse",
+          "label": "Metaverse commitment",
+          "type": "Commitment"
+        },
+        {
+          "id": "ai",
+          "label": "AI investment",
+          "type": "Alternative"
+        }
+      ],
+      "relations": [
+        {
+          "source": "meta",
+          "relation": "committed_to",
+          "target": "metaverse",
+          "evidence": "Meta had made the metaverse a central corporate priority.",
+          "confidence": 0.95,
+          "status": "stated",
+          "rationale": ""
+        },
+        {
+          "source": "meta",
+          "relation": "neglects",
+          "target": "metaverse",
+          "evidence": "considering reductions of up to 30% in the metaverse budget",
+          "confidence": 0.7,
+          "status": "inferred",
+          "rationale": "Proposed cuts can be read as deprioritization, but do not prove abandonment."
+        },
+        {
+          "source": "meta",
+          "relation": "prefers",
+          "target": "ai",
+          "evidence": "while expanding its AI efforts and aggressively recruiting AI talent",
+          "confidence": 0.75,
+          "status": "inferred",
+          "rationale": "Competing investment priorities suggest relative preference, not proven motivation.",
+          "comparison": "metaverse"
+        }
+      ],
+      "unknowns": [
+        "Whether reductions were enacted",
+        "Private motives"
+      ]
+    }
+  },
+  {
+    "id": "ftx",
+    "title": "FTX\u2019s reassurance during an alleged asset shortfall",
+    "url": "https://www.cftc.gov/media/8021/enfftxtradingcomplaint121322/download",
+    "published": "2022-12-13",
+    "text": "The CFTC\u2019s December 2022 complaint described an asset shortfall at FTX and customers unable to withdraw their funds. It alleged that public assurances by Bankman-Fried on behalf of FTX contradicted those internal circumstances. His November 7 message said: \u201cFTX is fine. Assets are fine.\u201d The graph below represents the allegations in that complaint, not a new factual finding by this app.",
+    "summary": "The CFTC\u2019s December 2022 complaint described an asset shortfall at FTX and customers unable to withdraw their funds. It alleged that public assurances by Bankman-Fried on behalf of FTX contradicted those internal circumstances. His November 7 message said: \u201cFTX is fine. Assets are fine.\u201d The graph below represents the allegations in that complaint, not a new factual finding by this app.",
+    "source": "CFTC complaint (primary source)",
+    "kind": "curated historical news",
+    "text_status": "Researcher-written paraphrase of linked source; evidence snippets refer to this paraphrase.",
+    "annotation_note": "Historical source; relationships describe the complaint\u2019s allegations. No psychological inference.",
+    "event": {
+      "summary": "According to the CFTC complaint, FTX publicly reassured customers amid an asset shortfall.",
+      "entities": [
+        {
+          "id": "ftx",
+          "label": "FTX (via its founder)",
+          "type": "Institution"
+        },
+        {
+          "id": "shortfall",
+          "label": "Asset shortfall / withdrawals blocked",
+          "type": "NegativeSituation"
+        },
+        {
+          "id": "claim",
+          "label": "FTX is fine. Assets are fine.",
+          "type": "Proposition"
+        }
+      ],
+      "relations": [
+        {
+          "source": "ftx",
+          "relation": "experiences",
+          "target": "shortfall",
+          "evidence": "an asset shortfall at FTX and customers unable to withdraw their funds",
+          "confidence": 0.98,
+          "status": "stated",
+          "rationale": ""
+        },
+        {
+          "source": "ftx",
+          "relation": "claims",
+          "target": "claim",
+          "evidence": "His November 7 message said: \u201cFTX is fine. Assets are fine.\u201d",
+          "confidence": 1,
+          "status": "stated",
+          "rationale": ""
+        },
+        {
+          "source": "claim",
+          "relation": "contradicts",
+          "target": "shortfall",
+          "evidence": "public assurances by Bankman-Fried on behalf of FTX contradicted those internal circumstances",
+          "confidence": 0.98,
+          "status": "stated",
+          "rationale": ""
+        }
+      ],
+      "unknowns": []
+    }
+  },
+  {
+    "id": "unity",
+    "title": "Unity changes its Runtime Fee policy after backlash",
+    "url": "https://unity.com/blog/an-open-letter-to-our-community",
+    "published": "2023-09-22",
+    "text": "Unity announced a new Runtime Fee policy in September 2023. Its September 22 open letter apologized, acknowledged that the company should have consulted more developers, and changed the policy after community concerns. The announcement produced backlash. The cited letter does not establish that Unity expressed surprise at the backlash or that the outcome was foreseeable to the decision makers.",
+    "summary": "Unity announced a new Runtime Fee policy in September 2023. Its September 22 open letter apologized, acknowledged that the company should have consulted more developers, and changed the policy after community concerns. The announcement produced backlash. The cited letter does not establish that Unity expressed surprise at the backlash or that the outcome was foreseeable to the decision makers.",
+    "source": "Unity (primary source)",
+    "kind": "curated historical news",
+    "text_status": "Researcher-written paraphrase of linked source; evidence snippets refer to this paraphrase.",
+    "annotation_note": "Hand-annotated partial match. Expected outcome: no recommendation, not a forced Pikachu match.",
+    "event": {
+      "summary": "Unity changed its announced pricing policy after community concerns. Surprise and foreseeability are not established.",
+      "entities": [
+        {
+          "id": "unity",
+          "label": "Unity",
+          "type": "Institution"
+        },
+        {
+          "id": "fee",
+          "label": "Announce Runtime Fee",
+          "type": "Action"
+        },
+        {
+          "id": "backlash",
+          "label": "Developer backlash",
+          "type": "NegativeOutcome"
+        }
+      ],
+      "relations": [
+        {
+          "source": "unity",
+          "relation": "performs",
+          "target": "fee",
+          "evidence": "Unity announced a new Runtime Fee policy in September 2023.",
+          "confidence": 1,
+          "status": "stated",
+          "rationale": ""
+        },
+        {
+          "source": "fee",
+          "relation": "causes",
+          "target": "backlash",
+          "evidence": "The announcement produced backlash.",
+          "confidence": 0.95,
+          "status": "stated",
+          "rationale": ""
+        }
+      ],
+      "unknowns": [
+        "No explicit surprise",
+        "No evidence of foreseeability in cited letter"
+      ]
+    }
+  }
+]
