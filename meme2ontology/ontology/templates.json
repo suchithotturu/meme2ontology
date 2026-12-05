@@ -130,11 +130,6 @@
       "required_edges": [
         {
           "source": "actor",
-          "relation": "faces",
-          "target": "crisis"
-        },
-        {
-          "source": "actor",
           "relation": "asserts",
           "target": "reassurance"
         },
@@ -144,7 +139,13 @@
           "target": "crisis"
         }
       ],
-      "optional_boost_edges": [],
+      "optional_boost_edges": [
+        {
+          "source": "actor",
+          "relation": "faces",
+          "target": "crisis"
+        }
+      ],
       "slot_mapping": {
         "actor": "actor",
         "fire": "crisis",

@@ -1,76 +1,76 @@
 {
   "version": "1.0.0",
   "entity_types": {
-    "Agent": "A person, politician, company, party, institution, or group that acts or speaks.",
-    "Action": "A concrete executed move, vote, fee/toll hike, layoff, ban, or intervention performed by an Agent.",
-    "Situation": "An event, crisis, consequence, backlash, outage, or real-world state of affairs.",
-    "Claim": "A public statement, reassurance, denial, promise, or framing asserted by an Agent.",
-    "Option": "A competing policy, bill, strategy, product, or alternative an Agent can align with, neglect, or pivot toward."
+    "Agent": "person, politician, company, party, or group",
+    "Action": "deliberate behavior, decision, move, vote, hike, or intervention",
+    "Situation": "event, crisis, consequence, backlash, or outage",
+    "Claim": "public statement, reassurance, denial, or framing",
+    "Option": "competing policy, bill, strategy, product, or alternative"
   },
   "predicates": {
     "aligned_with": {
-      "description": "Agent has an existing alliance, commitment, or established loyalty to another Agent or Option.",
+      "description": "existing alliance, commitment, or loyalty",
       "source_types": ["Agent"],
       "target_types": ["Agent", "Option"],
       "requires_comparison": false
     },
     "pivots_to": {
-      "description": "Agent favors, sides with, or shifts toward target Agent or Option instead of comparison_id.",
+      "description": "shifts to target over comparison_id",
       "source_types": ["Agent"],
       "target_types": ["Agent", "Option"],
       "requires_comparison": true,
       "comparison_types": ["Agent", "Option"]
     },
     "neglects": {
-      "description": "Agent sidelines, ignores, or fails to attend to an existing baseline Agent or Option.",
+      "description": "sidelines or ignores an existing baseline",
       "source_types": ["Agent"],
       "target_types": ["Agent", "Option"],
       "requires_comparison": false
     },
     "performs": {
-      "description": "Agent executes or undertakes an Action.",
+      "description": "executes an Action",
       "source_types": ["Agent"],
       "target_types": ["Action"],
       "requires_comparison": false
     },
     "foreseeably_causes": {
-      "description": "Action predictably or despite warnings produces a Situation or backfire.",
+      "description": "predictably or despite warnings produces a Situation",
       "source_types": ["Action"],
       "target_types": ["Situation"],
       "requires_comparison": false
     },
     "shocked_by": {
-      "description": "Agent reacts with surprise, outrage, scrambling, or shock to a Situation.",
+      "description": "shock/surprise (explicit) or frustration/anger/complaints/scrambling (pragmatic)",
       "source_types": ["Agent"],
       "target_types": ["Situation"],
       "requires_comparison": false
     },
     "faces": {
-      "description": "Agent is confronted with or undergoing an active Situation.",
+      "description": "confronted with an active Situation",
       "source_types": ["Agent"],
       "target_types": ["Situation"],
       "requires_comparison": false
     },
     "asserts": {
-      "description": "Agent publicly states, insists on, or frames a Claim.",
+      "description": "states or insists on a Claim",
       "source_types": ["Agent"],
       "target_types": ["Claim"],
       "requires_comparison": false
     },
     "clashes_with": {
-      "description": "A Claim is contradicted by or in sharp ironic tension with a Situation.",
+      "description": "Claim contradicts or minimizes Situation",
       "source_types": ["Claim"],
       "target_types": ["Situation"],
       "requires_comparison": false
     },
     "accuses": {
-      "description": "Agent publicly charges, criticizes, or blames another Agent or Action.",
+      "description": "blames target",
       "source_types": ["Agent"],
       "target_types": ["Agent", "Action"],
       "requires_comparison": false
     },
     "pressured_by": {
-      "description": "Agent acts under coercion, leverage, or external pressure from another Agent or Situation.",
+      "description": "acts under coercion or leverage",
       "source_types": ["Agent"],
       "target_types": ["Agent", "Situation"],
       "requires_comparison": false

@@ -25,6 +25,7 @@ class AppConfig(BaseModel):
     max_input_chars: int = 3500
     scrape_timeout_sec: int = 6
     allow_pragmatic_leaps: bool = True
+    custom_rules_prompt: Optional[str] = None
 
 
 class IndexedSentence(BaseModel):

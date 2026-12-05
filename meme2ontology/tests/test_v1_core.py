@@ -300,8 +300,7 @@ def test_single_party_attribution_tie_break():
         edges=[
             NarrativeEdge(source_id="a", relation="aligned_with", target_id="b", support_tier="explicit", attribution="Opposition Spokesperson", quote="q1", sentence_ids=[1]),
             NarrativeEdge(source_id="a", relation="pivots_to", target_id="c", comparison_id="b", support_tier="explicit", attribution="Opposition Spokesperson", quote="q2", sentence_ids=[2]),
-            NarrativeEdge(source_id="a", relation="faces", target_id="s", support_tier="explicit", attribution=None, quote="q3", sentence_ids=[1]),
-            NarrativeEdge(source_id="a", relation="asserts", target_id="p", support_tier="explicit", attribution=None, quote="q4", sentence_ids=[2]),
+            NarrativeEdge(source_id="a", relation="asserts", target_id="p", support_tier="explicit", attribution=None, quote="q4", sentence_ids=[1]),
             NarrativeEdge(source_id="p", relation="clashes_with", target_id="s", support_tier="explicit", attribution=None, quote="q5", sentence_ids=[2]),
         ],
     )

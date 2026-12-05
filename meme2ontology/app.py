@@ -11,7 +11,7 @@ from src.models import (
     NormalizedArticle, ROOT, TemplateCandidate,
 )
 from src.ontology_loader import load_ontology, load_templates
-from src.ontology_extractor import available_models, check_ollama_version
+from src.ontology_extractor import DEFAULT_EXTRACTION_RULES, available_models, check_ollama_version
 from src.graph_matcher import run_article_pipeline
 from src.news_retrieval import normalize_pasted_text, search_news_with_report
 from src.renderer import captions_for, render
@@ -104,6 +104,20 @@ with st.sidebar:
         help="Long scraped articles are cleanly truncated at the last sentence boundary within this character budget.",
     )
     st.divider()
+    with st.expander("Edit extraction rules prompt", expanded=False):
+        st.caption("Edit the slim extraction rules live. Types and predicates still load dynamically from ontology/schema.json.")
+        if "v1_custom_rules" not in st.session_state:
+            st.session_state["v1_custom_rules"] = DEFAULT_EXTRACTION_RULES
+        custom_rules_text = st.text_area(
+            "Extraction rules",
+            key="v1_custom_rules",
+            height=200,
+            label_visibility="collapsed",
+        )
+        if st.button("Reset rules to default", key="v1_reset_rules"):
+            st.session_state["v1_custom_rules"] = DEFAULT_EXTRACTION_RULES
+            st.rerun()
+    st.divider()
     st.markdown(f"**{len(library)} templates · {len(ontology.entity_types)} entity types · {len(ontology.predicates)} predicates**")
     st.caption("Single source of truth: ontology/schema.json + ontology/templates.json.")
 
@@ -115,6 +129,7 @@ def current_config() -> AppConfig:
         model_name=model_name,
         max_input_chars=max_input_chars,
         allow_pragmatic_leaps=allow_pragmatic,
+        custom_rules_prompt=custom_rules_text.strip() or None,
     )
 
 

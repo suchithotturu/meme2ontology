@@ -53,12 +53,12 @@ def build_extraction_json_schema(ontology: OntologySchema) -> dict:
 def render_ontology_glossary(ontology: OntologySchema) -> str:
     types = "\n".join(f"- {name}: {desc}" for name, desc in ontology.entity_types.items())
     preds = "\n".join(
-        f"- {name}: source_id ({', '.join(p.source_types)}) -> target_id ({', '.join(p.target_types)}) "
-        + (f"[comparison_id: REQUIRED ({', '.join(p.comparison_types)})]" if p.requires_comparison else "[comparison_id: must be null]")
-        + f" — {p.description}"
+        f"- {name} ({'|'.join(p.source_types)} -> {'|'.join(p.target_types)}"
+        + (f", *comparison: {'|'.join(p.comparison_types)}*" if p.requires_comparison else "")
+        + f"): {p.description}"
         for name, p in ontology.predicates.items()
     )
-    return f"ENTITY TYPES:\n{types}\n\nPREDICATES (strictly follow source_id -> target_id direction and types):\n{preds}"
+    return f"TYPES:\n{types}\n\nPREDICATES (source -> target; comparison_id must be null unless marked *comparison*):\n{preds}"
 
 
 def validate_edge_against_ontology(edge: NarrativeEdge, entities_by_id: Dict[str, NarrativeEntity], ontology: OntologySchema) -> List[str]:
