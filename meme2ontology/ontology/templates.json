@@ -1,0 +1,160 @@
+{
+  "version": "1.0.0",
+  "templates": [
+    {
+      "template_id": "distracted_boyfriend",
+      "name": "Distracted Boyfriend",
+      "priority": 1,
+      "image_path": "memes/templates/distracted_boyfriend.jpg",
+      "image_source": "https://i.imgflip.com/1ur9b0.jpg",
+      "attribution": "Photograph by Antonio Guillem; distributed as a meme template by Imgflip. Local research demo; no redistribution license asserted.",
+      "abstract_description": "An agent aligned with an existing baseline pivots toward a tempting distraction instead.",
+      "roles": {
+        "actor": {
+          "allowed_types": ["Agent"],
+          "description": "Decision maker"
+        },
+        "baseline": {
+          "allowed_types": ["Agent", "Option"],
+          "description": "Existing commitment or ally"
+        },
+        "distraction": {
+          "allowed_types": ["Agent", "Option"],
+          "description": "Preferred alternative"
+        }
+      },
+      "required_edges": [
+        {
+          "source": "actor",
+          "relation": "aligned_with",
+          "target": "baseline"
+        },
+        {
+          "source": "actor",
+          "relation": "pivots_to",
+          "target": "distraction",
+          "comparison": "baseline"
+        }
+      ],
+      "optional_boost_edges": [
+        {
+          "source": "actor",
+          "relation": "neglects",
+          "target": "baseline"
+        }
+      ],
+      "slot_mapping": {
+        "boyfriend": "actor",
+        "girlfriend": "baseline",
+        "other_woman": "distraction"
+      },
+      "caption_boxes": {
+        "boyfriend": [0.43, 0.64, 0.24, 0.22],
+        "girlfriend": [0.70, 0.60, 0.29, 0.24],
+        "other_woman": [0.03, 0.59, 0.35, 0.25]
+      }
+    },
+    {
+      "template_id": "surprised_pikachu",
+      "name": "Surprised Pikachu",
+      "priority": 2,
+      "image_path": "memes/templates/surprised_pikachu.jpg",
+      "image_source": "https://i.imgflip.com/2kbn1e.jpg",
+      "attribution": "Pikachu from Pokemon anime (Nintendo / Creatures / GAME FREAK); meme copy hosted by Imgflip. Local research demo; no redistribution license asserted.",
+      "abstract_description": "An agent performs an action that foreseeably causes a backfire, then acts shocked by it.",
+      "roles": {
+        "actor": {
+          "allowed_types": ["Agent"],
+          "description": "Actor who reacts with shock"
+        },
+        "action": {
+          "allowed_types": ["Action"],
+          "description": "Actor's move or policy"
+        },
+        "backfire": {
+          "allowed_types": ["Situation"],
+          "description": "Foreseeable consequence"
+        }
+      },
+      "required_edges": [
+        {
+          "source": "actor",
+          "relation": "performs",
+          "target": "action"
+        },
+        {
+          "source": "action",
+          "relation": "foreseeably_causes",
+          "target": "backfire"
+        },
+        {
+          "source": "actor",
+          "relation": "shocked_by",
+          "target": "backfire"
+        }
+      ],
+      "optional_boost_edges": [],
+      "slot_mapping": {
+        "setup": "action",
+        "outcome": "backfire",
+        "actor": "actor"
+      },
+      "caption_boxes": {
+        "actor": [0.03, 0.015, 0.94, 0.10],
+        "setup": [0.03, 0.13, 0.94, 0.12],
+        "outcome": [0.03, 0.265, 0.94, 0.12]
+      }
+    },
+    {
+      "template_id": "this_is_fine",
+      "name": "This Is Fine",
+      "priority": 3,
+      "image_path": "memes/templates/this_is_fine.jpg",
+      "image_source": "https://i.imgflip.com/wxica.jpg",
+      "attribution": "This Is Fine / On Fire by KC Green, Gunshow (2013); meme copy hosted by Imgflip. Local research demo; no redistribution license asserted.",
+      "abstract_description": "An agent facing an active crisis publicly asserts a reassurance that clashes with reality.",
+      "roles": {
+        "actor": {
+          "allowed_types": ["Agent"],
+          "description": "Affected agent"
+        },
+        "crisis": {
+          "allowed_types": ["Situation"],
+          "description": "Active crisis or adverse situation"
+        },
+        "reassurance": {
+          "allowed_types": ["Claim"],
+          "description": "Minimizing public claim"
+        }
+      },
+      "required_edges": [
+        {
+          "source": "actor",
+          "relation": "faces",
+          "target": "crisis"
+        },
+        {
+          "source": "actor",
+          "relation": "asserts",
+          "target": "reassurance"
+        },
+        {
+          "source": "reassurance",
+          "relation": "clashes_with",
+          "target": "crisis"
+        }
+      ],
+      "optional_boost_edges": [],
+      "slot_mapping": {
+        "actor": "actor",
+        "fire": "crisis",
+        "speech": "reassurance"
+      },
+      "caption_boxes": {
+        "actor": [0.04, 0.02, 0.42, 0.15],
+        "fire": [0.03, 0.73, 0.44, 0.23],
+        "speech": [0.53, 0.74, 0.44, 0.23]
+      }
+    }
+  ]
+}

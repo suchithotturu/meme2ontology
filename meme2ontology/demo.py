@@ -1,36 +1,79 @@
-"""Repeatable offline smoke demo, including one image for each meme."""
+"""Offline v1.0 smoke demo: validates ontology/templates, runs exact matching, and renders 3 PNGs."""
 import json
-from src.models import ROOT, Event, ONTOLOGY, validate_evidence
-from src.graph_matcher import templates, rank
-from src.ontology_extractor import extract_event
-from src.inference import normalize_event, expand_entailments
-from src.image_renderer import render, captions_for
+from src.models import NarrativeEdge, NarrativeEntity, NarrativeGraph, ROOT
+from src.ontology_loader import load_ontology, load_templates
+from src.graph_matcher import match_graph
+from src.renderer import captions_for, render
+
+
+def _sample_graphs():
+    return [
+        NarrativeGraph(
+            article_id="demo_dmk",
+            entities=[
+                NarrativeEntity(id="e1", canonical_name="dmk", display_label="DMK", type="Agent"),
+                NarrativeEntity(id="e2", canonical_name="congress", display_label="Congress Ally", type="Agent"),
+                NarrativeEntity(id="e3", canonical_name="bjp", display_label="BJP Bill", type="Option"),
+            ],
+            edges=[
+                NarrativeEdge(source_id="e1", relation="aligned_with", target_id="e2", support_tier="explicit", quote="longtime coalition ally Congress", sentence_ids=[1]),
+                NarrativeEdge(source_id="e1", relation="pivots_to", target_id="e3", comparison_id="e2", support_tier="explicit", quote="voted with BJP instead of Congress", sentence_ids=[1]),
+            ],
+        ),
+        NarrativeGraph(
+            article_id="demo_pikachu",
+            entities=[
+                NarrativeEntity(id="e1", canonical_name="streaming giant", display_label="Streaming Giant", type="Agent"),
+                NarrativeEntity(id="e2", canonical_name="fee hike", display_label="Doubling Subscription Fees", type="Action"),
+                NarrativeEntity(id="e3", canonical_name="churn", display_label="Mass Subscriber Cancellations", type="Situation"),
+            ],
+            edges=[
+                NarrativeEdge(source_id="e1", relation="performs", target_id="e2", support_tier="explicit", quote="doubled subscription fees", sentence_ids=[1]),
+                NarrativeEdge(source_id="e2", relation="foreseeably_causes", target_id="e3", support_tier="explicit", quote="despite analyst warnings of churn", sentence_ids=[1]),
+                NarrativeEdge(source_id="e1", relation="shocked_by", target_id="e3", support_tier="pragmatic", quote="scrambled after cancellations surged", sentence_ids=[2]),
+            ],
+        ),
+        NarrativeGraph(
+            article_id="demo_fine",
+            entities=[
+                NarrativeEntity(id="e1", canonical_name="ceo", display_label="Tech CEO", type="Agent"),
+                NarrativeEntity(id="e2", canonical_name="outage", display_label="Global Server Meltdown", type="Situation"),
+                NarrativeEntity(id="e3", canonical_name="reassurance", display_label="Operations Are Smooth", type="Claim"),
+            ],
+            edges=[
+                NarrativeEdge(source_id="e1", relation="faces", target_id="e2", support_tier="explicit", quote="global outage entered its third day", sentence_ids=[1]),
+                NarrativeEdge(source_id="e1", relation="asserts", target_id="e3", support_tier="explicit", quote="insisted operations remain smooth", sentence_ids=[1]),
+                NarrativeEdge(source_id="e3", relation="clashes_with", target_id="e2", support_tier="pragmatic", quote="smooth while servers burned offline", sentence_ids=[1]),
+            ],
+        ),
+    ]
 
 
 def main():
-    library=templates()
-    output=ROOT/'outputs'
+    ontology = load_ontology()
+    library = load_templates(ontology)
+    by_id = {t.template_id: t for t in library}
+    output = ROOT / "outputs"
     output.mkdir(exist_ok=True)
-    results=[]
-    for article in json.loads((ROOT/'data/news_examples.json').read_text()):
-        event=expand_entailments(normalize_event(validate_evidence(Event.model_validate(article['event']),article['text'])))
-        ranking, selected=rank(event,library)
-        results.append({'source':article,'event':event.model_dump(),'ranking':ranking,'selected':selected})
-        print(article['title'])
-        print('  '+', '.join(r['name']+' '+str(r['score']) for r in ranking))
-        print('  Selected: '+(selected['name'] if selected else 'No suitable meme found'))
-        if selected:
-            template=next(t for t in library if t['id']==selected['template_id'])
-            (output/(article['id']+'_'+template['id']+'.png')).write_bytes(render(template,captions_for(event,selected)))
-    for sample in json.loads((ROOT/'data/manual_examples.json').read_text())[:3]:
-        event=expand_entailments(normalize_event(extract_event(sample['text'])));ranking,selected=rank(event,library)
-        assert selected, sample['name']
-        template=next(t for t in library if t['id']==selected['template_id'])
-        (output/('fictional_'+template['id']+'.png')).write_bytes(render(template,captions_for(event,selected)))
-        results.append({'source':sample,'event':event.model_dump(),'ranking':ranking,'selected':selected})
-    (output/'demo_results.json').write_text(json.dumps({'ontology_version':ONTOLOGY['version'],'config':{'threshold':.7,'allow_inferred':True,'penalty':1.,'essential_gate':True},'examples':results},indent=2))
-    print('Images and structured results: '+str(output))
+    summary = []
+
+    for graph in _sample_graphs():
+        winner, runner_ups, skip_reason = match_graph(graph, library, allow_pragmatic_leaps=True)
+        assert winner is not None, f"Expected match for {graph.article_id}: {skip_reason}"
+        tpl = by_id[winner.template_id]
+        png = render(tpl, captions_for(winner, tpl))
+        out_path = output / f"{graph.article_id}_{tpl.template_id}.png"
+        out_path.write_bytes(png)
+        print(f"{graph.article_id} -> {winner.template_name} ({winner.match_tier}) -> {out_path.name}")
+        summary.append({
+            "article_id": graph.article_id,
+            "winner": winner.model_dump(),
+            "runner_ups": [r.model_dump() for r in runner_ups],
+        })
+
+    (output / "demo_v1_results.json").write_text(json.dumps({"ontology_version": ontology.version, "results": summary}, indent=2))
+    print(f"Rendered {len(summary)} PNGs to {output}")
 
 
-if __name__=='__main__':
+if __name__ == "__main__":
     main()

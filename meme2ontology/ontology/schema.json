@@ -1,334 +1,79 @@
 {
-  "version": "0.2.0",
-  "types": {
-    "Entity": null,
-    "Agent": "Entity",
-    "Group": "Agent",
-    "Institution": "Group",
-    "Object": "Entity",
-    "Goal": "Entity",
-    "Commitment": "Goal",
-    "Alternative": "Goal",
-    "Event": "Entity",
-    "Action": "Event",
-    "NegativeSituation": "Event",
-    "Outcome": "Event",
-    "Belief": "Entity",
-    "Proposition": "Entity",
-    "NegativeOutcome": "Outcome"
+  "version": "1.0.0",
+  "entity_types": {
+    "Agent": "A person, politician, company, party, institution, or group that acts or speaks.",
+    "Action": "A concrete executed move, vote, fee/toll hike, layoff, ban, or intervention performed by an Agent.",
+    "Situation": "An event, crisis, consequence, backlash, outage, or real-world state of affairs.",
+    "Claim": "A public statement, reassurance, denial, promise, or framing asserted by an Agent.",
+    "Option": "A competing policy, bill, strategy, product, or alternative an Agent can align with, neglect, or pivot toward."
   },
-  "relations": {
-    "desires": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Wants to attain a goal"
+  "predicates": {
+    "aligned_with": {
+      "description": "Agent has an existing alliance, commitment, or established loyalty to another Agent or Option.",
+      "source_types": ["Agent"],
+      "target_types": ["Agent", "Option"],
+      "requires_comparison": false
     },
-    "prefers": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Source favors target over explicit comparison entity; ternary relation",
-      "comparison": [
-        "Entity"
-      ],
-      "requires_comparison": true
-    },
-    "committed_to": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Has an existing obligation or publicly established priority"
+    "pivots_to": {
+      "description": "Agent favors, sides with, or shifts toward target Agent or Option instead of comparison_id.",
+      "source_types": ["Agent"],
+      "target_types": ["Agent", "Option"],
+      "requires_comparison": true,
+      "comparison_types": ["Agent", "Option"]
     },
     "neglects": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Deprioritizes or fails to attend an existing obligation"
-    },
-    "causes": {
-      "source": [
-        "Event"
-      ],
-      "target": [
-        "Event"
-      ],
-      "meaning": "Source brings about target; temporal order alone is insufficient",
-      "irreflexive": true
-    },
-    "experiences": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Event"
-      ],
-      "meaning": "Source undergoes or is directly affected by target"
-    },
-    "expects": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Anticipates a proposition, event, or outcome"
-    },
-    "claims": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Proposition"
-      ],
-      "meaning": "Publicly asserts target; no assumption about private belief"
-    },
-    "contradicts": {
-      "source": [
-        "Proposition"
-      ],
-      "target": [
-        "Event",
-        "Proposition"
-      ],
-      "meaning": "Proposition is incompatible with target circumstances or proposition"
-    },
-    "rejects": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Explicitly turns down target"
-    },
-    "surprised_by": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Outcome"
-      ],
-      "meaning": "Explicitly expresses surprise at an outcome"
-    },
-    "negatively_affects": {
-      "source": [
-        "Event"
-      ],
-      "target": [
-        "Agent",
-        "Goal"
-      ],
-      "meaning": "Adversely affects target"
-    },
-    "precedes": {
-      "source": [
-        "Event"
-      ],
-      "target": [
-        "Event"
-      ],
-      "meaning": "Occurs before target; does not imply causation",
-      "irreflexive": true
+      "description": "Agent sidelines, ignores, or fails to attend to an existing baseline Agent or Option.",
+      "source_types": ["Agent"],
+      "target_types": ["Agent", "Option"],
+      "requires_comparison": false
     },
     "performs": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Action"
-      ],
-      "meaning": "Source undertakes the action"
+      "description": "Agent executes or undertakes an Action.",
+      "source_types": ["Agent"],
+      "target_types": ["Action"],
+      "requires_comparison": false
     },
-    "predictably_causes": {
-      "source": [
-        "Action"
-      ],
-      "target": [
-        "Outcome"
-      ],
-      "meaning": "Evidence establishes outcome was foreseeable from action; entails causes, not vice versa",
-      "irreflexive": true
+    "foreseeably_causes": {
+      "description": "Action predictably or despite warnings produces a Situation or backfire.",
+      "source_types": ["Action"],
+      "target_types": ["Situation"],
+      "requires_comparison": false
     },
-    "allied_with": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Agent"
-      ],
-      "meaning": "Explicit current partnership or alliance; no commitment is inferred from a single shared vote."
+    "shocked_by": {
+      "description": "Agent reacts with surprise, outrage, scrambling, or shock to a Situation.",
+      "source_types": ["Agent"],
+      "target_types": ["Situation"],
+      "requires_comparison": false
     },
-    "formerly_allied_with": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Agent"
-      ],
-      "meaning": "Explicit historical alliance, which does not establish a current commitment."
+    "faces": {
+      "description": "Agent is confronted with or undergoing an active Situation.",
+      "source_types": ["Agent"],
+      "target_types": ["Situation"],
+      "requires_comparison": false
     },
-    "in_relationship_with": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Agent"
-      ],
-      "meaning": "Explicit ongoing personal relationship."
+    "asserts": {
+      "description": "Agent publicly states, insists on, or frames a Claim.",
+      "source_types": ["Agent"],
+      "target_types": ["Claim"],
+      "requires_comparison": false
     },
-    "spends_time_with": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Agent"
-      ],
-      "meaning": "Explicit time spent with another agent; does not itself establish attraction or neglect."
+    "clashes_with": {
+      "description": "A Claim is contradicted by or in sharp ironic tension with a Situation.",
+      "source_types": ["Claim"],
+      "target_types": ["Situation"],
+      "requires_comparison": false
     },
-    "votes_with": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Agent"
-      ],
-      "meaning": "Explicit voting alignment for the described issue; does not establish an alliance."
+    "accuses": {
+      "description": "Agent publicly charges, criticizes, or blames another Agent or Action.",
+      "source_types": ["Agent"],
+      "target_types": ["Agent", "Action"],
+      "requires_comparison": false
     },
-    "supports": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Explicit support or alignment in the described situation."
-    },
-    "chooses_over": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Explicit behavioral choice of target instead of comparison in this situation.",
-      "comparison": [
-        "Entity"
-      ],
-      "requires_comparison": true
-    },
-    "spends_time_on": {
-      "source": [
-        "Agent"
-      ],
-      "target": [
-        "Entity"
-      ],
-      "meaning": "Explicit allocation of time to an activity or subject; does not itself establish neglect."
+    "pressured_by": {
+      "description": "Agent acts under coercion, leverage, or external pressure from another Agent or Situation.",
+      "source_types": ["Agent"],
+      "target_types": ["Agent", "Situation"],
+      "requires_comparison": false
     }
-  },
-  "patterns": [
-    "Conflicting preferences",
-    "Neglect of an existing commitment",
-    "Contradiction of negative circumstances",
-    "Expectation versus reality",
-    "Self-inflicted consequences"
-  ],
-  "extensions": {
-    "Action": "Needed as the target of performs.",
-    "NegativeSituation": "Prevents any neutral event matching the adverse situation role.",
-    "performs": "Makes responsibility for the action explicit.",
-    "predictably_causes": "Requires separately supported foreseeability rather than treating every consequence as predictable.",
-    "NegativeOutcome": "Distinguishes adverse consequences from neutral events or beneficial outcomes.",
-    "Literal relationship predicates": "Preserve people and parties as Agents; represent relationships before deriving abstract commitment and priority roles."
-  },
-  "entailments": [
-    "predictably_causes(x,y) implies causes(x,y)",
-    "prefers(a,c,comparison=b) and committed_to(a,b) imply relative neglects(a,b)",
-    "claims(a,p) and contradicts(p,s:NegativeSituation) imply experiences(a,s)"
-  ],
-  "notes": [
-    "No automatic symmetry for contradicts: graph direction is proposition to circumstances.",
-    "No inverse-edge or negation inference from missing edges.",
-    "Types form a single-parent hierarchy.",
-    "Commitment and Alternative remain legacy types for stored graphs. New extraction uses entity types; situational roles live in templates and edges.",
-    "Entailment rules use ?variable bindings, optional source_type/target_type/comparison_type or types constraints, and positive premises by default."
-  ],
-  "entailment_rules": [
-    {
-      "id": "predictable_implies_cause",
-      "if": [
-        {
-          "source": "?x",
-          "relation": "predictably_causes",
-          "target": "?y"
-        }
-      ],
-      "then": {
-        "source": "?x",
-        "relation": "causes",
-        "target": "?y"
-      },
-      "confidence_factor": 1.0,
-      "rationale": "A foreseeable causal relationship entails the causal relationship."
-    },
-    {
-      "id": "preference_deprioritizes_commitment",
-      "if": [
-        {
-          "source": "?a",
-          "relation": "prefers",
-          "target": "?c",
-          "comparison": "?b"
-        },
-        {
-          "source": "?a",
-          "relation": "committed_to",
-          "target": "?b"
-        }
-      ],
-      "then": {
-        "source": "?a",
-        "relation": "neglects",
-        "target": "?b"
-      },
-      "confidence_factor": 0.85,
-      "rationale": "Deprioritizing a committed option in favor of an alternative implies relative neglect in this situation, not abandonment or a private motive."
-    },
-    {
-      "id": "claim_links_adverse_circumstances",
-      "if": [
-        {
-          "source": "?a",
-          "relation": "claims",
-          "target": "?p"
-        },
-        {
-          "source": "?p",
-          "relation": "contradicts",
-          "target": "?s",
-          "target_type": "NegativeSituation"
-        }
-      ],
-      "then": {
-        "source": "?a",
-        "relation": "experiences",
-        "target": "?s"
-      },
-      "confidence_factor": 0.75,
-      "rationale": "Publicly issuing a reassuring claim contradicted by active adverse circumstances links the speaker to those circumstances; this is a pragmatic inference."
-    }
-  ]
+  }
 }

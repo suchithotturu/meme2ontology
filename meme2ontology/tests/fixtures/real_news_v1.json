@@ -1,0 +1,300 @@
+{
+  "version": "1.0.0",
+  "description": "15 realistic news snapshot articles across Tech/AI (5), US Politics (5), and Indian Politics (5) for Meme2Ontology v1.0 evaluation.",
+  "articles": [
+    {
+      "article_id": "tech_db_pivot",
+      "beat": "Tech/AI",
+      "expected_status": "matched",
+      "expected_template": "distracted_boyfriend",
+      "source_type": "rss",
+      "title": "CloudScale sidelines core uptime engineering to pour billions into autonomous AI agents",
+      "publisher": "TechWire",
+      "url": "https://techwire.example/cloudscale-ai-pivot",
+      "published_at": "2026-12-03T14:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "CloudScale sidelines core uptime engineering to pour billions into autonomous AI agents\nFor a decade, CloudScale built its enterprise reputation on a formal reliability pledge to core uptime engineering. This quarter, executives shifted hiring and compute budgets away from core uptime engineering to chase autonomous AI agents instead. Internal memos show the infrastructure reliability team has been left understaffed while the AI showcase group doubled in size.",
+      "sentences": [
+        {"index": 1, "text": "CloudScale sidelines core uptime engineering to pour billions into autonomous AI agents"},
+        {"index": 2, "text": "For a decade, CloudScale built its enterprise reputation on a formal reliability pledge to core uptime engineering."},
+        {"index": 3, "text": "This quarter, executives shifted hiring and compute budgets away from core uptime engineering to chase autonomous AI agents instead."},
+        {"index": 4, "text": "Internal memos show the infrastructure reliability team has been left understaffed while the AI showcase group doubled in size."}
+      ]
+    },
+    {
+      "article_id": "tech_sp_pricing",
+      "beat": "Tech/AI",
+      "expected_status": "matched",
+      "expected_template": "surprised_pikachu",
+      "source_type": "rss",
+      "title": "StreamBox scrambles after tripling API fees sparks developer walkout",
+      "publisher": "DevDaily",
+      "url": "https://devdaily.example/streambox-api-fees",
+      "published_at": "2026-12-03T16:15:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "StreamBox scrambles after tripling API fees sparks developer walkout\nDespite repeated warnings from enterprise partners and independent analysts that steep pricing would trigger a migration, StreamBox tripled its API fees on Monday. Within 48 hours, thousands of developers canceled accounts and migrated to open-source alternatives. StreamBox leadership expressed shock at the scale of the developer exodus and convened an emergency pricing review.",
+      "sentences": [
+        {"index": 1, "text": "StreamBox scrambles after tripling API fees sparks developer walkout"},
+        {"index": 2, "text": "Despite repeated warnings from enterprise partners and independent analysts that steep pricing would trigger a migration, StreamBox tripled its API fees on Monday."},
+        {"index": 3, "text": "Within 48 hours, thousands of developers canceled accounts and migrated to open-source alternatives."},
+        {"index": 4, "text": "StreamBox leadership expressed shock at the scale of the developer exodus and convened an emergency pricing review."}
+      ]
+    },
+    {
+      "article_id": "tech_tif_outage",
+      "beat": "Tech/AI",
+      "expected_status": "matched",
+      "expected_template": "this_is_fine",
+      "source_type": "rss",
+      "title": "NovaPay CEO insists platform is 'stronger than ever' as 36-hour checkout outage paralyzes merchants",
+      "publisher": "FinTech Insider",
+      "url": "https://fintech.example/novapay-outage",
+      "published_at": "2026-12-04T08:30:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "NovaPay CEO insists platform is 'stronger than ever' as 36-hour checkout outage paralyzes merchants\nNovaPay entered its second consecutive day of a global payment outage affecting millions of retail checkouts, accompanied by fresh staff layoffs. Speaking at a morning conference, CEO Hannah Lin insisted that NovaPay's systems are 'stronger than ever and completely on track.' Merchant associations called the reassurance detached from the ongoing shutdown.",
+      "sentences": [
+        {"index": 1, "text": "NovaPay CEO insists platform is 'stronger than ever' as 36-hour checkout outage paralyzes merchants"},
+        {"index": 2, "text": "NovaPay entered its second consecutive day of a global payment outage affecting millions of retail checkouts, accompanied by fresh staff layoffs."},
+        {"index": 3, "text": "Speaking at a morning conference, CEO Hannah Lin insisted that NovaPay's systems are 'stronger than ever and completely on track.'"},
+        {"index": 4, "text": "Merchant associations called the reassurance detached from the ongoing shutdown."}
+      ]
+    },
+    {
+      "article_id": "tech_dry_wire",
+      "beat": "Tech/AI",
+      "expected_status": "skipped",
+      "expected_template": null,
+      "source_type": "rss",
+      "title": "Global server shipments rose 4.2% in Q3, industry tracker reports",
+      "publisher": "MarketWire",
+      "url": "https://marketwire.example/server-shipments-q3",
+      "published_at": "2026-12-04T09:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Global server shipments rose 4.2% in Q3, industry tracker reports\nTotal global server unit shipments increased 4.2 percent year over year in the third quarter, according to data published Thursday. North American data centers accounted for 48 percent of deliveries while European shipments remained flat compared with the prior quarter.",
+      "sentences": [
+        {"index": 1, "text": "Global server shipments rose 4.2% in Q3, industry tracker reports"},
+        {"index": 2, "text": "Total global server unit shipments increased 4.2 percent year over year in the third quarter, according to data published Thursday."},
+        {"index": 3, "text": "North American data centers accounted for 48 percent of deliveries while European shipments remained flat compared with the prior quarter."}
+      ]
+    },
+    {
+      "article_id": "tech_paywall_fallback",
+      "beat": "Tech/AI",
+      "expected_status": "matched",
+      "expected_template": "this_is_fine",
+      "source_type": "rss",
+      "title": "Apex Robotics CEO says production is 'smooth sailing' amid factory walkout and recall",
+      "publisher": "Business Journal (Paywalled)",
+      "url": "https://bizjournal.example/apex-robotics-walkout",
+      "published_at": "2026-12-04T11:20:00+00:00",
+      "used_fallback_summary": true,
+      "truncated": false,
+      "raw_text": "Apex Robotics CEO says production is 'smooth sailing' amid factory walkout and recall\nFacing a nationwide worker walkout and a safety recall of 80,000 units, Apex Robotics CEO Marcus Grant told investors that operations remain 'smooth sailing.'",
+      "sentences": [
+        {"index": 1, "text": "Apex Robotics CEO says production is 'smooth sailing' amid factory walkout and recall"},
+        {"index": 2, "text": "Facing a nationwide worker walkout and a safety recall of 80,000 units, Apex Robotics CEO Marcus Grant told investors that operations remain 'smooth sailing.'"}
+      ]
+    },
+    {
+      "article_id": "us_db_caucus",
+      "beat": "US Politics",
+      "expected_status": "matched",
+      "expected_template": "distracted_boyfriend",
+      "source_type": "rss",
+      "title": "Moderate Senate bloc breaks with party transit bill to back rival corporate tax cut",
+      "publisher": "Capitol Dispatch",
+      "url": "https://capitol.example/senate-bloc-tax-cut",
+      "published_at": "2026-12-03T18:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Moderate Senate bloc breaks with party transit bill to back rival corporate tax cut\nAfter campaigning for two years alongside their party caucus on the clean transit bill, five moderate senators pivoted to endorse the opposition's corporate tax cut package instead of the transit bill. Party whips criticized the bloc for sidelining the transit measure days before the floor vote.",
+      "sentences": [
+        {"index": 1, "text": "Moderate Senate bloc breaks with party transit bill to back rival corporate tax cut"},
+        {"index": 2, "text": "After campaigning for two years alongside their party caucus on the clean transit bill, five moderate senators pivoted to endorse the opposition's corporate tax cut package instead of the transit bill."},
+        {"index": 3, "text": "Party whips criticized the bloc for sidelining the transit measure days before the floor vote."}
+      ]
+    },
+    {
+      "article_id": "us_sp_tariffs",
+      "beat": "US Politics",
+      "expected_status": "matched",
+      "expected_template": "surprised_pikachu",
+      "source_type": "rss",
+      "title": "Lawmakers stunned by farm-state retaliation after passing steep agricultural tariffs",
+      "publisher": "Heartland Herald",
+      "url": "https://heartland.example/tariff-backlash",
+      "published_at": "2026-12-03T20:10:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Lawmakers stunned by farm-state retaliation after passing steep agricultural tariffs\nTrade economists repeatedly warned the House tariff coalition that imposing 35 percent import duties would predictably trigger retaliatory export bans on Midwest soybeans. The coalition enacted the tariffs anyway, and retaliatory bans hit grain ports within a week. Several sponsors said they were stunned by the immediate collapse in farm export orders.",
+      "sentences": [
+        {"index": 1, "text": "Lawmakers stunned by farm-state retaliation after passing steep agricultural tariffs"},
+        {"index": 2, "text": "Trade economists repeatedly warned the House tariff coalition that imposing 35 percent import duties would predictably trigger retaliatory export bans on Midwest soybeans."},
+        {"index": 3, "text": "The coalition enacted the tariffs anyway, and retaliatory bans hit grain ports within a week."},
+        {"index": 4, "text": "Several sponsors said they were stunned by the immediate collapse in farm export orders."}
+      ]
+    },
+    {
+      "article_id": "us_tif_shutdown",
+      "beat": "US Politics",
+      "expected_status": "matched",
+      "expected_template": "this_is_fine",
+      "source_type": "rss",
+      "title": "House leadership calls budget talks 'routine and calm' as shutdown halts regional flights",
+      "publisher": "Federal Chronicle",
+      "url": "https://fedchronicle.example/shutdown-talks",
+      "published_at": "2026-12-04T07:45:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "House leadership calls budget talks 'routine and calm' as shutdown halts regional flights\nWith the federal shutdown entering day nine and air traffic staffing shortages canceling hundreds of flights, House leadership stood on the Capitol steps and declared negotiations 'routine, calm, and completely manageable.' Airline unions pointed to mounting airport delays directly contradicting leadership's assurances.",
+      "sentences": [
+        {"index": 1, "text": "House leadership calls budget talks 'routine and calm' as shutdown halts regional flights"},
+        {"index": 2, "text": "With the federal shutdown entering day nine and air traffic staffing shortages canceling hundreds of flights, House leadership stood on the Capitol steps and declared negotiations 'routine, calm, and completely manageable.'"},
+        {"index": 3, "text": "Airline unions pointed to mounting airport delays directly contradicting leadership's assurances."}
+      ]
+    },
+    {
+      "article_id": "us_dry_wire",
+      "beat": "US Politics",
+      "expected_status": "skipped",
+      "expected_template": null,
+      "source_type": "rss",
+      "title": "Senate Energy Committee sets Tuesday hearing on grid permitting timelines",
+      "publisher": "Wire Service",
+      "url": "https://wire.example/senate-energy-hearing",
+      "published_at": "2026-12-04T10:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Senate Energy Committee sets Tuesday hearing on grid permitting timelines\nThe Senate Energy and Natural Resources Committee announced it will convene at 10 a.m. Tuesday to hear testimony from federal regulators and utility engineers on transmission permitting timelines. Written witness statements are due Monday afternoon.",
+      "sentences": [
+        {"index": 1, "text": "Senate Energy Committee sets Tuesday hearing on grid permitting timelines"},
+        {"index": 2, "text": "The Senate Energy and Natural Resources Committee announced it will convene at 10 a.m. Tuesday to hear testimony from federal regulators and utility engineers on transmission permitting timelines."},
+        {"index": 3, "text": "Written witness statements are due Monday afternoon."}
+      ]
+    },
+    {
+      "article_id": "us_contradiction_block",
+      "beat": "US Politics",
+      "expected_status": "skipped",
+      "expected_template": null,
+      "source_type": "rss",
+      "title": "Mayor shocked after rare freak earthquake knocks out newly upgraded substation",
+      "publisher": "Metro Daily",
+      "url": "https://metrodaily.example/substation-quake",
+      "published_at": "2026-12-04T12:10:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Mayor shocked after rare freak earthquake knocks out newly upgraded substation\nThe city finished switching to a new municipal power substation on Monday. Hours later, an unprecedented 5.8 earthquake struck a previously unknown fault line and knocked out the grid. State geologists confirmed the outage was completely unforeseeable and could not have been predicted from the substation switch, leaving the mayor shocked by the disaster.",
+      "sentences": [
+        {"index": 1, "text": "Mayor shocked after rare freak earthquake knocks out newly upgraded substation"},
+        {"index": 2, "text": "The city finished switching to a new municipal power substation on Monday."},
+        {"index": 3, "text": "Hours later, an unprecedented 5.8 earthquake struck a previously unknown fault line and knocked out the grid."},
+        {"index": 4, "text": "State geologists confirmed the outage was completely unforeseeable and could not have been predicted from the substation switch, leaving the mayor shocked by the disaster."}
+      ]
+    },
+    {
+      "article_id": "in_db_dmk",
+      "beat": "Indian Politics",
+      "expected_status": "matched",
+      "expected_template": "distracted_boyfriend",
+      "source_type": "rss",
+      "title": "DMK backs BJP's delimitation bill in Parliament instead of longtime INDIA bloc ally Congress",
+      "publisher": "Deccan Monitor",
+      "url": "https://deccan.example/dmk-bjp-delimitation",
+      "published_at": "2026-12-04T06:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "DMK backs BJP's delimitation bill in Parliament instead of longtime INDIA bloc ally Congress\nDMK has been formally aligned with Congress in Tamil Nadu's governing coalition and the national INDIA bloc. On Thursday, DMK lawmakers voted alongside the BJP on the delimitation bill instead of backing Congress's opposition stance. Senior Congress MPs accused DMK of sidelining its alliance partner during the crucial vote.",
+      "sentences": [
+        {"index": 1, "text": "DMK backs BJP's delimitation bill in Parliament instead of longtime INDIA bloc ally Congress"},
+        {"index": 2, "text": "DMK has been formally aligned with Congress in Tamil Nadu's governing coalition and the national INDIA bloc."},
+        {"index": 3, "text": "On Thursday, DMK lawmakers voted alongside the BJP on the delimitation bill instead of backing Congress's opposition stance."},
+        {"index": 4, "text": "Senior Congress MPs accused DMK of sidelining its alliance partner during the crucial vote."}
+      ]
+    },
+    {
+      "article_id": "in_sp_toll",
+      "beat": "Indian Politics",
+      "expected_status": "matched",
+      "expected_template": "surprised_pikachu",
+      "source_type": "rss",
+      "title": "Transport ministry surprised by trucker blockade after ignoring warnings on overnight toll hike",
+      "publisher": "National Express",
+      "url": "https://natexpress.example/expressway-toll-hike",
+      "published_at": "2026-12-03T15:30:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Transport ministry surprised by trucker blockade after ignoring warnings on overnight toll hike\nFreight associations warned the state transport ministry for weeks that doubling expressway tolls overnight would inevitably halt highway supply chains. The ministry enforced the steep toll hike anyway on Wednesday morning. When thousands of truckers launched an indefinite highway blockade, ministry officials expressed surprise at the sudden disruption.",
+      "sentences": [
+        {"index": 1, "text": "Transport ministry surprised by trucker blockade after ignoring warnings on overnight toll hike"},
+        {"index": 2, "text": "Freight associations warned the state transport ministry for weeks that doubling expressway tolls overnight would inevitably halt highway supply chains."},
+        {"index": 3, "text": "The ministry enforced the steep toll hike anyway on Wednesday morning."},
+        {"index": 4, "text": "When thousands of truckers launched an indefinite highway blockade, ministry officials expressed surprise at the sudden disruption."}
+      ]
+    },
+    {
+      "article_id": "in_tif_monsoon",
+      "beat": "Indian Politics",
+      "expected_status": "matched",
+      "expected_template": "this_is_fine",
+      "source_type": "rss",
+      "title": "Civic chief insists flood drains are 'working normally' as monsoon water submerges metro corridors",
+      "publisher": "Southern Post",
+      "url": "https://southernpost.example/monsoon-floods",
+      "published_at": "2026-12-04T05:15:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Civic chief insists flood drains are 'working normally' as monsoon water submerges metro corridors\nWaist-deep floodwater submerged key arterial roads and stalled commuter buses across the city for a second straight day. Briefing reporters outside a waterlogged depot, the municipal commissioner insisted that storm-water drains are 'working normally and the situation is under control.' Residents online mocked the claim while posting videos of stranded traffic.",
+      "sentences": [
+        {"index": 1, "text": "Civic chief insists flood drains are 'working normally' as monsoon water submerges metro corridors"},
+        {"index": 2, "text": "Waist-deep floodwater submerged key arterial roads and stalled commuter buses across the city for a second straight day."},
+        {"index": 3, "text": "Briefing reporters outside a waterlogged depot, the municipal commissioner insisted that storm-water drains are 'working normally and the situation is under control.'"},
+        {"index": 4, "text": "Residents online mocked the claim while posting videos of stranded traffic."}
+      ]
+    },
+    {
+      "article_id": "in_dry_wire",
+      "beat": "Indian Politics",
+      "expected_status": "skipped",
+      "expected_template": null,
+      "source_type": "rss",
+      "title": "Election Commission publishes final polling station roster ahead of local body polls",
+      "publisher": "Civic Wire",
+      "url": "https://civicwire.example/ec-roster",
+      "published_at": "2026-12-04T04:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "Election Commission publishes final polling station roster ahead of local body polls\nThe State Election Commission released the updated list of 14,200 polling booths across 18 districts on Thursday. District collectors were instructed to verify wheelchair ramps and drinking water facilities before polling day.",
+      "sentences": [
+        {"index": 1, "text": "Election Commission publishes final polling station roster ahead of local body polls"},
+        {"index": 2, "text": "The State Election Commission released the updated list of 14,200 polling booths across 18 districts on Thursday."},
+        {"index": 3, "text": "District collectors were instructed to verify wheelchair ramps and drinking water facilities before polling day."}
+      ]
+    },
+    {
+      "article_id": "in_multi_angle",
+      "beat": "Indian Politics",
+      "expected_status": "matched",
+      "expected_template": "distracted_boyfriend",
+      "expect_runner_up": true,
+      "source_type": "rss",
+      "title": "State party backs rival bill over coalition ally while insisting alliance is 'rock solid' amid open revolt",
+      "publisher": "India Political Review",
+      "url": "https://ipr.example/coalition-revolt-multi",
+      "published_at": "2026-12-04T13:00:00+00:00",
+      "used_fallback_summary": false,
+      "truncated": false,
+      "raw_text": "State party backs rival bill over coalition ally while insisting alliance is 'rock solid' amid open revolt\nThe state ruling party, long aligned with its junior coalition partner, pivoted to vote with the rival national front on the urban land bill instead of its coalition partner. Facing an open coalition revolt and angry walkouts by junior legislators, party leadership still insisted to cameras that 'the alliance is rock solid and completely united.' Observers noted the reassuring slogan clashed sharply with the televised walkouts.",
+      "sentences": [
+        {"index": 1, "text": "State party backs rival bill over coalition ally while insisting alliance is 'rock solid' amid open revolt"},
+        {"index": 2, "text": "The state ruling party, long aligned with its junior coalition partner, pivoted to vote with the rival national front on the urban land bill instead of its coalition partner."},
+        {"index": 3, "text": "Facing an open coalition revolt and angry walkouts by junior legislators, party leadership still insisted to cameras that 'the alliance is rock solid and completely united.'"},
+        {"index": 4, "text": "Observers noted the reassuring slogan clashed sharply with the televised walkouts."}
+      ]
+    }
+  ]
+}
